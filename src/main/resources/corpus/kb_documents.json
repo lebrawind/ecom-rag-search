@@ -1,0 +1,902 @@
+[
+ {
+  "id": "R101",
+  "docType": "PROMO_RULE",
+  "category": "跨店满减",
+  "title": "跨店满减门槛与金额",
+  "content": "平台跨店满减活动期间，订单实付金额每满300元减50元，上不封顶。跨店满减适用于参与活动的店铺商品，商品详情页带有“跨店满减”标识的可参与。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-30T10:00:00"
+ },
+ {
+  "id": "R102",
+  "docType": "PROMO_RULE",
+  "category": "跨店满减",
+  "title": "跨店满减的优惠计算顺序",
+  "content": "优惠计算顺序为：单品优惠→店铺优惠券→跨店满减。跨店满减按扣除店铺优惠后的金额判断是否达到门槛。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-28T10:00:00"
+ },
+ {
+  "id": "R103",
+  "docType": "PROMO_RULE",
+  "category": "跨店满减",
+  "title": "跨店满减与店铺券、品类券的叠加",
+  "content": "跨店满减可以与店铺优惠券叠加使用，但不可与平台品类券同时使用。品类券与跨店满减冲突时，系统默认为用户选择优惠力度更大的组合。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-25T10:00:00"
+ },
+ {
+  "id": "R104",
+  "docType": "PROMO_RULE",
+  "category": "跨店满减",
+  "title": "跨店满减订单的退款规则",
+  "content": "使用跨店满减的订单发生部分退款时，按商品实际分摊的优惠金额退回；整单退款时优惠额度不返还。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-20T10:00:00"
+ },
+ {
+  "id": "R105",
+  "docType": "PROMO_RULE",
+  "category": "跨店满减",
+  "title": "跨店满减优惠的分摊规则",
+  "content": "跨店满减优惠金额按商品金额比例分摊到每个商品，分摊金额四舍五入到分，尾差计入订单中价格最高的商品。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-12T10:00:00"
+ },
+ {
+  "id": "R106",
+  "docType": "PROMO_RULE",
+  "category": "跨店满减",
+  "title": "跨店满减不参与计算的范围",
+  "content": "虚拟商品、充值类商品、运费、预售定金不参与跨店满减门槛计算。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-05T10:00:00"
+ },
+ {
+  "id": "R107",
+  "docType": "PROMO_RULE",
+  "category": "店铺优惠券",
+  "title": "店铺券的领取限制",
+  "content": "每个店铺优惠券每人每天限领2张，领取后24小时内有效，过期自动作废，不予补发。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-30T10:00:00"
+ },
+ {
+  "id": "R108",
+  "docType": "PROMO_RULE",
+  "category": "店铺优惠券",
+  "title": "店铺券的使用门槛",
+  "content": "店铺优惠券按订单内该店铺商品的金额判断是否满足使用门槛，不与其他店铺的商品合并计算。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-28T10:00:00"
+ },
+ {
+  "id": "R109",
+  "docType": "PROMO_RULE",
+  "category": "店铺优惠券",
+  "title": "店铺券的叠加与使用数量",
+  "content": "同一订单同一店铺只能使用一张店铺优惠券，店铺券可以与跨店满减、红包叠加使用。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-25T10:00:00"
+ },
+ {
+  "id": "R110",
+  "docType": "PROMO_RULE",
+  "category": "店铺优惠券",
+  "title": "店铺券退款后的退回规则",
+  "content": "使用店铺券的订单退款成功后，若优惠券仍在有效期内将自动退回，每张券最多退回3次。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-20T10:00:00"
+ },
+ {
+  "id": "R111",
+  "docType": "PROMO_RULE",
+  "category": "店铺优惠券",
+  "title": "店铺券与满赠活动",
+  "content": "使用店铺优惠券的订单仍享受店铺满赠活动，赠品数量不计入优惠券的门槛金额。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-12T10:00:00"
+ },
+ {
+  "id": "R112",
+  "docType": "PROMO_RULE",
+  "category": "店铺优惠券",
+  "title": "店铺券能否转赠",
+  "content": "店铺优惠券不支持转赠他人，仅限领取账号本人使用，账号异常时优惠券会被冻结。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-05T10:00:00"
+ },
+ {
+  "id": "R113",
+  "docType": "PROMO_RULE",
+  "category": "品类券",
+  "title": "平台品类券的种类与面额",
+  "content": "平台品类券分为数码、服饰、美妆、家居、食品五类，面额有满199减20、满399减40、满799减80三档。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-30T10:00:00"
+ },
+ {
+  "id": "R114",
+  "docType": "PROMO_RULE",
+  "category": "品类券",
+  "title": "品类券的适用范围",
+  "content": "品类券仅限购买对应品类下参与活动的商品使用，商品详情页显示“品类券可用”标识的方可使用。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-28T10:00:00"
+ },
+ {
+  "id": "R115",
+  "docType": "PROMO_RULE",
+  "category": "品类券",
+  "title": "品类券与跨店满减能否同用",
+  "content": "品类券不可与跨店满减同时使用。下单时系统会自动比较两种优惠的力度，默认应用更划算的一种，用户可手动切换。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-25T10:00:00"
+ },
+ {
+  "id": "R116",
+  "docType": "PROMO_RULE",
+  "category": "品类券",
+  "title": "品类券的有效期",
+  "content": "品类券有效期为领取后72小时，活动最后一天领取的券统一在活动结束当晚24点失效，过期不可用。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-20T10:00:00"
+ },
+ {
+  "id": "R117",
+  "docType": "PROMO_RULE",
+  "category": "品类券",
+  "title": "品类券的叠加限制",
+  "content": "每笔订单最多使用一张品类券，品类券可以与店铺优惠券叠加，但不能与另一张品类券叠加。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-12T10:00:00"
+ },
+ {
+  "id": "R118",
+  "docType": "PROMO_RULE",
+  "category": "品类券",
+  "title": "品类券订单的退款规则",
+  "content": "品类券使用的订单若整单退款，券在有效期内原路退回；部分退款时不退回券，仅退商品实付金额。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-05T10:00:00"
+ },
+ {
+  "id": "R119",
+  "docType": "PROMO_RULE",
+  "category": "预售定金",
+  "title": "预售定金的比例",
+  "content": "预售商品定金为商品预售价的10%，最低不少于10元。定金支付后需在尾款开放期内付清尾款，否则订单取消。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-30T10:00:00"
+ },
+ {
+  "id": "R120",
+  "docType": "PROMO_RULE",
+  "category": "预售定金",
+  "title": "预售定金能否退还",
+  "content": "预售定金支付后，若消费者未在尾款期内支付尾款，定金不予退还；商家原因导致无法发货的，定金双倍返还。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-28T10:00:00"
+ },
+ {
+  "id": "R121",
+  "docType": "PROMO_RULE",
+  "category": "预售定金",
+  "title": "预售尾款的支付时间",
+  "content": "预售尾款开放支付时间以商品详情页公示为准，通常在活动开场后24小时内开放，尾款支付期为3天。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-25T10:00:00"
+ },
+ {
+  "id": "R122",
+  "docType": "PROMO_RULE",
+  "category": "预售定金",
+  "title": "预售商品的价格保护",
+  "content": "预售商品在尾款支付前若官方降价，消费者可按更低的价格支付尾款，无需取消订单重新下单。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-20T10:00:00"
+ },
+ {
+  "id": "R123",
+  "docType": "PROMO_RULE",
+  "category": "预售定金",
+  "title": "预售能否使用优惠券",
+  "content": "预售商品的尾款可以使用跨店满减、店铺优惠券和红包，定金部分不支持任何优惠券。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-12T10:00:00"
+ },
+ {
+  "id": "R124",
+  "docType": "PROMO_RULE",
+  "category": "预售定金",
+  "title": "预售商品的发货时效",
+  "content": "预售商品需在尾款支付完成后72小时内发货，定制类商品以详情页标注的发货时间为准，最长不超过15天。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-05T10:00:00"
+ },
+ {
+  "id": "R125",
+  "docType": "PROMO_RULE",
+  "category": "价保",
+  "title": "价格保护的期限",
+  "content": "平台自营商品支持30天价格保护，第三方店铺商品支持15天价格保护，自订单签收次日开始计算。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-30T10:00:00"
+ },
+ {
+  "id": "R126",
+  "docType": "PROMO_RULE",
+  "category": "价保",
+  "title": "如何申请价格保护",
+  "content": "订单签收后在“我的订单-价格保护”中申请，系统自动比对申请时的页面价与下单价，差价以红包形式发放。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-28T10:00:00"
+ },
+ {
+  "id": "R127",
+  "docType": "PROMO_RULE",
+  "category": "价保",
+  "title": "不适用价保的商品",
+  "content": "使用限量秒杀、百亿补贴、直播间专属价购买的商品不支持价格保护，赠品和运费不参与价保。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-25T10:00:00"
+ },
+ {
+  "id": "R128",
+  "docType": "PROMO_RULE",
+  "category": "价保",
+  "title": "价保差额的计算方式",
+  "content": "价保差额=下单实付金额-当前页面可购买价格，优惠券导致的价差不在价保范围内，仅比对商品到手价。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-20T10:00:00"
+ },
+ {
+  "id": "R129",
+  "docType": "PROMO_RULE",
+  "category": "价保",
+  "title": "价保的申请次数限制",
+  "content": "同一订单最多申请3次价格保护，每次以实际发放的差额为准，多次价保累计差额不超过下单金额的30%。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-12T10:00:00"
+ },
+ {
+  "id": "R130",
+  "docType": "PROMO_RULE",
+  "category": "价保",
+  "title": "大促期间的价保特殊规则",
+  "content": "大促期间（618、双11）下单的商品价保期自动延长至45天，价保申请需在大促结束后统一开放。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-05T10:00:00"
+ },
+ {
+  "id": "R131",
+  "docType": "PROMO_RULE",
+  "category": "运费规则",
+  "title": "包邮门槛与运费标准",
+  "content": "单店订单实付满99元包邮，不满99元收取8元运费，偏远地区（新疆、西藏、内蒙古部分地区）需额外收取12元运费。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-30T10:00:00"
+ },
+ {
+  "id": "R132",
+  "docType": "PROMO_RULE",
+  "category": "运费险",
+  "title": "退货运费险的赔付标准",
+  "content": "退货运费险按寄回地址与卖家地址的距离赔付，最高赔付25元，实际运费超出部分需买家自行承担。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-28T10:00:00"
+ },
+ {
+  "id": "R133",
+  "docType": "PROMO_RULE",
+  "category": "运费险",
+  "title": "运费险的生效条件与理赔次数",
+  "content": "退货运费险在订单确认收货前有效，确认收货后保单自动失效。换货订单可理赔一次，退货订单最多理赔一次。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-25T10:00:00"
+ },
+ {
+  "id": "R134",
+  "docType": "PROMO_RULE",
+  "category": "运费规则",
+  "title": "顺丰发货与运费补差",
+  "content": "支持顺丰发货的商品会在详情页标注，选择顺丰需额外补运费差价10元，偏远地区补差20元。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-20T10:00:00"
+ },
+ {
+  "id": "R135",
+  "docType": "PROMO_RULE",
+  "category": "运费规则",
+  "title": "换货运费由谁承担",
+  "content": "因质量问题换货，来回运费由商家承担；非质量问题换货，寄回运费由买家承担，重新寄出的运费由商家承担。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-12T10:00:00"
+ },
+ {
+  "id": "R136",
+  "docType": "PROMO_RULE",
+  "category": "运费规则",
+  "title": "运费的退还规则",
+  "content": "整单退款时已支付的运费全额退还；部分退款时运费不退，除非剩余商品不满足包邮门槛。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-05T10:00:00"
+ },
+ {
+  "id": "R137",
+  "docType": "PROMO_RULE",
+  "category": "会员权益",
+  "title": "会员等级的划分规则",
+  "content": "平台会员按近12个月累计消费金额划分：累计满1000元为银卡，满5000元为金卡，满20000元为黑卡，每月1日更新等级。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-30T10:00:00"
+ },
+ {
+  "id": "R138",
+  "docType": "PROMO_RULE",
+  "category": "会员权益",
+  "title": "金卡会员的包邮权益",
+  "content": "金卡及以上会员在平台购物全年包邮，无门槛限制，偏远地区同样适用，不与店铺包邮冲突。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-28T10:00:00"
+ },
+ {
+  "id": "R139",
+  "docType": "PROMO_RULE",
+  "category": "会员权益",
+  "title": "会员积分的获取与抵扣",
+  "content": "消费1元获得1积分，积分可在下单时抵扣现金，100积分抵1元，单笔订单最多抵扣订单金额的10%。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-25T10:00:00"
+ },
+ {
+  "id": "R140",
+  "docType": "PROMO_RULE",
+  "category": "会员权益",
+  "title": "会员生日礼",
+  "content": "会员生日当月可获得一张满199减50的无门槛优惠券，需在生日月内领取使用，逾期作废。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-20T10:00:00"
+ },
+ {
+  "id": "R141",
+  "docType": "PROMO_RULE",
+  "category": "会员权益",
+  "title": "黑卡会员的专属客服",
+  "content": "黑卡会员享有专属客服通道，工作时间内问题响应时间不超过30秒，售后优先处理。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-12T10:00:00"
+ },
+ {
+  "id": "R142",
+  "docType": "PROMO_RULE",
+  "category": "会员权益",
+  "title": "会员上门取件退换货特权",
+  "content": "黑卡会员享受不限次数的上门取件退换货服务，其他会员每年可享受5次免费上门取件。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-05T10:00:00"
+ },
+ {
+  "id": "R143",
+  "docType": "PROMO_RULE",
+  "category": "退换货",
+  "title": "七天无理由退货的适用条件",
+  "content": "签收后7天内商品不影响二次销售可申请无理由退货，定制类、生鲜类、拆封的美妆类商品不支持无理由退货。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-30T10:00:00"
+ },
+ {
+  "id": "R144",
+  "docType": "PROMO_RULE",
+  "category": "退换货",
+  "title": "退货退款的到账时效",
+  "content": "商家签收退货后48小时内完成退款审核，审核通过后款项原路退回，各支付渠道到账时间为1-7个工作日。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-28T10:00:00"
+ },
+ {
+  "id": "R145",
+  "docType": "PROMO_RULE",
+  "category": "退换货",
+  "title": "仅退款的适用情形",
+  "content": "未发货订单可直接申请仅退款，商家需在24小时内处理。已发货订单需商家确认后才能仅退款。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-25T10:00:00"
+ },
+ {
+  "id": "R146",
+  "docType": "PROMO_RULE",
+  "category": "退换货",
+  "title": "退货地址与寄回运费",
+  "content": "无理由退货的寄回运费由买家承担，质量问题由商家承担，退货地址以系统展示的为准，勿寄到其他地址。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-20T10:00:00"
+ },
+ {
+  "id": "R147",
+  "docType": "PROMO_RULE",
+  "category": "退换货",
+  "title": "换货规则",
+  "content": "签收后15天内可申请换货，换货商品需保持吊牌完整。换货不额外收取运费差价，尺码可同价更换。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-12T10:00:00"
+ },
+ {
+  "id": "R148",
+  "docType": "PROMO_RULE",
+  "category": "退换货",
+  "title": "退款失败的处理方式",
+  "content": "原支付渠道注销导致退款失败的，可申请退款到账户余额或更换银行卡，需提供身份验证信息。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-05T10:00:00"
+ },
+ {
+  "id": "R149",
+  "docType": "PROMO_RULE",
+  "category": "积分红包",
+  "title": "每日签到红包",
+  "content": "每日签到可领取随机红包，连续签到7天额外获得10元无门槛红包，红包有效期3天。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-30T10:00:00"
+ },
+ {
+  "id": "R150",
+  "docType": "PROMO_RULE",
+  "category": "积分红包",
+  "title": "红包的叠加与抵扣顺序",
+  "content": "红包可以与优惠券、跨店满减叠加使用，系统按红包→优惠券→跨店满减的顺序抵扣。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-28T10:00:00"
+ },
+ {
+  "id": "R151",
+  "docType": "PROMO_RULE",
+  "category": "积分红包",
+  "title": "积分的有效期",
+  "content": "积分有效期为获得当年及次年，第三年1月1日统一清零，积分兑换后不予退回。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-25T10:00:00"
+ },
+ {
+  "id": "R152",
+  "docType": "PROMO_RULE",
+  "category": "积分红包",
+  "title": "下单返红包活动",
+  "content": "活动期间下单的商品确认收货后返订单金额5%的红包，返现红包上限为50元，仅限活动商品。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-20T10:00:00"
+ },
+ {
+  "id": "R153",
+  "docType": "PROMO_RULE",
+  "category": "积分红包",
+  "title": "返现红包能否提现",
+  "content": "返现红包仅限平台内消费，不可提现、不可转赠，红包使用的订单退款时按比例扣回。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-12T10:00:00"
+ },
+ {
+  "id": "R154",
+  "docType": "PROMO_RULE",
+  "category": "积分红包",
+  "title": "积分商城兑换商品的运费",
+  "content": "积分商城商品使用纯积分兑换时需另付运费，积分加现金兑换时商品享受正常包邮规则。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-05T10:00:00"
+ },
+ {
+  "id": "R155",
+  "docType": "PROMO_RULE",
+  "category": "大促活动",
+  "title": "平台大促的时间安排",
+  "content": "平台每年有四次大型促销：年货节（1月）、618（6月）、818（8月）、双11（11月），每次活动持续7至15天。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-30T10:00:00"
+ },
+ {
+  "id": "R156",
+  "docType": "PROMO_RULE",
+  "category": "大促活动",
+  "title": "限时秒杀的规则",
+  "content": "限时秒杀每天12点、20点开抢，秒杀商品每人限购1件，秒杀价不支持优惠券和价保。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-28T10:00:00"
+ },
+ {
+  "id": "R157",
+  "docType": "PROMO_RULE",
+  "category": "大促活动",
+  "title": "前N名半价活动规则",
+  "content": "前N名下单优惠活动以支付时间为准，前N名用户享受半价，未抢到的订单按原价成交，可自由取消。",
+  "status": "OFFLINE",
+  "updateTime": "2026-11-25T10:00:00"
+ },
+ {
+  "id": "R158",
+  "docType": "PROMO_RULE",
+  "category": "大促活动",
+  "title": "满赠活动的赠品规则",
+  "content": "满赠活动的赠品在订单确认收货后7天内发货，赠品不支持单独退款，整单退款时需一并退回赠品。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-20T10:00:00"
+ },
+ {
+  "id": "R159",
+  "docType": "PROMO_RULE",
+  "category": "大促活动",
+  "title": "直播间专属价的规则",
+  "content": "直播间专属价商品仅限直播期间下单有效，下播后恢复原价，直播价商品不参与价保但支持七天无理由。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-12T10:00:00"
+ },
+ {
+  "id": "R160",
+  "docType": "PROMO_RULE",
+  "category": "大促活动",
+  "title": "组合购优惠规则",
+  "content": "组合购活动商品必须成套购买才能享受优惠价，单件购买按原价计算，组合购不支持部分退货。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-05T10:00:00"
+ },
+ {
+  "id": "P201",
+  "docType": "PRODUCT",
+  "category": "数码配件",
+  "title": "真无线主动降噪蓝牙耳机 Pro",
+  "content": "入耳式真无线蓝牙耳机，主动降噪深度42dB，蓝牙5.4，单次续航8小时，配充电仓总续航32小时，支持IP54防水。默认中通快递，48小时内发货，可选顺丰补差10元。支持7天无理由（需未激活）。全国联保1年。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-30T10:00:00"
+ },
+ {
+  "id": "P202",
+  "docType": "PRODUCT",
+  "category": "数码配件",
+  "title": "65W氮化镓三口充电器",
+  "content": "双Type-C加单USB三口充电器，兼容手机、平板、笔记本快充协议，外壳阻燃PC材质。默认圆通快递，24小时内发货，暂不支持顺丰。支持7天无理由。质保18个月。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-28T10:00:00"
+ },
+ {
+  "id": "P203",
+  "docType": "PRODUCT",
+  "category": "数码配件",
+  "title": "磁吸无线充电宝 10000mAh",
+  "content": "支持磁吸15W无线快充和20W有线快充，仅重210g。默认中通快递，48小时内发货，可选顺丰。因含锂电池，仅支持陆运，不可空运。支持7天无理由。质保1年。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-25T10:00:00"
+ },
+ {
+  "id": "P204",
+  "docType": "PRODUCT",
+  "category": "数码配件",
+  "title": "手机高清钢化膜 两片装",
+  "content": "适用主流机型的高透钢化玻璃贴膜，0.3mm厚度，9H硬度，疏油层防指纹，两片装。默认韵达快递，24小时内发货，不支持顺丰。拆封后不支持7天无理由。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-20T10:00:00"
+ },
+ {
+  "id": "P205",
+  "docType": "PRODUCT",
+  "category": "数码配件",
+  "title": "八合一USB-C扩展坞",
+  "content": "含HDMI 4K、千兆网口、USB3.0×3、PD100W供电、SD和TF读卡，铝合金外壳。默认中通快递，48小时内发货，可选顺丰。支持7天无理由。质保1年。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-12T10:00:00"
+ },
+ {
+  "id": "P206",
+  "docType": "PRODUCT",
+  "category": "服饰鞋包",
+  "title": "男款轻便透气跑步鞋",
+  "content": "轻质EVA中底男士跑鞋，透气网面，适合日常慢跑和健身，尺码39-44。默认中通快递，48小时内发货，可选顺丰。支持7天无理由（需吊牌完整、鞋底无磨损）。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-05T10:00:00"
+ },
+ {
+  "id": "P207",
+  "docType": "PRODUCT",
+  "category": "服饰鞋包",
+  "title": "女款双面呢羊毛大衣",
+  "content": "含羊毛80%的女式中长款大衣，翻领双排扣设计，适合通勤，尺码S-XL，冬季款。顺丰包邮，72小时内发货。支持7天无理由，需吊牌完整。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-30T10:00:00"
+ },
+ {
+  "id": "P208",
+  "docType": "PRODUCT",
+  "category": "服饰鞋包",
+  "title": "加厚帆布托特包",
+  "content": "16oz加厚帆布单肩托特包，可容纳15.6英寸笔记本电脑，内设两个小袋，男女通用。默认中通快递，48小时内发货，可选顺丰。支持7天无理由。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-28T10:00:00"
+ },
+ {
+  "id": "P209",
+  "docType": "PRODUCT",
+  "category": "服饰鞋包",
+  "title": "儿童三合一冲锋衣",
+  "content": "三合一可拆卸儿童冲锋衣，外层防风防水，内胆抓绒保暖，适合3-12岁儿童，尺码110-160。默认圆通快递，48小时内发货，可选顺丰。支持7天无理由（需吊牌完整）。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-25T10:00:00"
+ },
+ {
+  "id": "P210",
+  "docType": "PRODUCT",
+  "category": "服饰鞋包",
+  "title": "纯棉重磅圆领T恤",
+  "content": "100%新疆长绒棉圆领短袖T恤，克重220g，不透不变形，男女同款多色可选。默认韵达快递，24小时内发货，不支持顺丰。支持7天无理由。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-20T10:00:00"
+ },
+ {
+  "id": "P211",
+  "docType": "PRODUCT",
+  "category": "家居日用",
+  "title": "泰国乳胶护颈枕",
+  "content": "泰国进口乳胶含量93%的护颈枕，高低波浪曲线设计，适合侧睡和仰睡。默认中通快递，72小时内发货，可选顺丰。因卫生原因，拆封后不支持7天无理由。质保2年。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-12T10:00:00"
+ },
+ {
+  "id": "P212",
+  "docType": "PRODUCT",
+  "category": "家居日用",
+  "title": "激光导航扫拖一体机器人",
+  "content": "扫拖一体机器人，4000Pa吸力，支持自动集尘和APP远程控制。顺丰包邮，48小时内发货。支持7天无理由（需配件齐全）。全国联保2年。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-05T10:00:00"
+ },
+ {
+  "id": "P213",
+  "docType": "PRODUCT",
+  "category": "家居日用",
+  "title": "316不锈钢保温焖烧杯",
+  "content": "316不锈钢500ml焖烧杯，保温时长12小时，可用于焖粥煮蛋。默认中通快递，24小时内发货，可选顺丰。支持7天无理由。",
+  "status": "OFFLINE",
+  "updateTime": "2026-11-30T10:00:00"
+ },
+ {
+  "id": "P214",
+  "docType": "PRODUCT",
+  "category": "家居日用",
+  "title": "牛奶绒加绒四件套",
+  "content": "牛奶绒床品四件套，静电少不起球，1.5m和1.8m床通用款。默认圆通快递，48小时内发货，可选顺丰。支持7天无理由（需未洗涤）。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-28T10:00:00"
+ },
+ {
+  "id": "P215",
+  "docType": "PRODUCT",
+  "category": "家居日用",
+  "title": "碳钢多层厨房置物架",
+  "content": "碳钢落地多层厨房置物架，承重80斤，带挂钩可挂锅铲，需自行安装。默认韵达快递，72小时内发货，不支持顺丰。支持7天无理由。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-25T10:00:00"
+ },
+ {
+  "id": "P216",
+  "docType": "PRODUCT",
+  "category": "美妆个护",
+  "title": "5%烟酰胺美白精华液",
+  "content": "5%烟酰胺面部精华液，30ml，适合暗沉肤色提亮，敏感肌建议先在耳后测试。默认中通快递，48小时内发货，可选顺丰。拆封后不支持7天无理由。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-20T10:00:00"
+ },
+ {
+  "id": "P217",
+  "docType": "PRODUCT",
+  "category": "美妆个护",
+  "title": "温和氨基酸洁面乳",
+  "content": "温和氨基酸洁面乳，120g，适合敏感肌和干皮，无皂基。默认中通快递，24小时内发货，可选顺丰。拆封后不支持7天无理由。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-12T10:00:00"
+ },
+ {
+  "id": "P218",
+  "docType": "PRODUCT",
+  "category": "美妆个护",
+  "title": "男士旋转式电动剃须刀",
+  "content": "旋转式三刀头电动剃须刀，全身水洗，Type-C充电，续航60分钟。顺丰包邮，48小时内发货。支持7天无理由（需未使用）。全国联保2年。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-05T10:00:00"
+ },
+ {
+  "id": "P219",
+  "docType": "PRODUCT",
+  "category": "美妆个护",
+  "title": "清爽防晒乳 SPF50+",
+  "content": "SPF50+ PA++++清爽防晒乳，60ml，适合户外和日常通勤，需卸妆。默认中通快递，24小时内发货，可选顺丰。拆封后不支持7天无理由。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-30T10:00:00"
+ },
+ {
+  "id": "P220",
+  "docType": "PRODUCT",
+  "category": "美妆个护",
+  "title": "声波电动牙刷",
+  "content": "声波电动牙刷，五种模式，IPX7防水，续航30天，配4个刷头。默认中通快递，48小时内发货，可选顺丰。拆封后不支持7天无理由。质保1年。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-28T10:00:00"
+ },
+ {
+  "id": "P221",
+  "docType": "PRODUCT",
+  "category": "食品饮料",
+  "title": "每日坚果混合礼盒 30包",
+  "content": "每日坚果30包混合装，含核桃仁、腰果、扁桃仁，独立小包装，保质期8个月。默认中通快递，48小时内发货，可选顺丰。食品类拆封后不支持7天无理由。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-25T10:00:00"
+ },
+ {
+  "id": "P222",
+  "docType": "PRODUCT",
+  "category": "食品饮料",
+  "title": "云南挂耳咖啡礼盒 24包",
+  "content": "中度烘焙挂耳咖啡，24包，云南阿拉比卡豆，保质期12个月。默认中通快递，24小时内发货，可选顺丰。食品类不支持7天无理由。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-20T10:00:00"
+ },
+ {
+  "id": "P223",
+  "docType": "PRODUCT",
+  "category": "食品饮料",
+  "title": "冻干冲泡银耳羹 10袋",
+  "content": "冻干冲泡银耳羹，独立包装10袋，开水冲泡3分钟即食。默认圆通快递，48小时内发货，不支持顺丰。食品类不支持7天无理由。",
+  "status": "OFFLINE",
+  "updateTime": "2026-11-12T10:00:00"
+ },
+ {
+  "id": "P224",
+  "docType": "PRODUCT",
+  "category": "食品饮料",
+  "title": "原切西冷牛排套餐 10片",
+  "content": "原切西冷牛排10片共2kg，全程-18℃冷链发货，签收后需立即冷冻保存。顺丰冷链包邮，72小时内发货。生鲜类不支持7天无理由。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-05T10:00:00"
+ },
+ {
+  "id": "P225",
+  "docType": "PRODUCT",
+  "category": "食品饮料",
+  "title": "0糖0脂气泡水 12瓶",
+  "content": "0糖0脂气泡水，480ml×12瓶，白桃和青葡萄两种口味。默认中通快递，48小时内发货，可选顺丰。不支持7天无理由。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-30T10:00:00"
+ },
+ {
+  "id": "P226",
+  "docType": "PRODUCT",
+  "category": "运动户外",
+  "title": "TPE加厚防滑瑜伽垫",
+  "content": "TPE材质瑜伽垫，8mm加厚，183×61cm，配绑带和网袋，男女通用。默认中通快递，24小时内发货，可选顺丰。支持7天无理由。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-28T10:00:00"
+ },
+ {
+  "id": "P227",
+  "docType": "PRODUCT",
+  "category": "运动户外",
+  "title": "折叠露营桌椅套装",
+  "content": "铝合金折叠桌加四把折叠椅，桌面承重50kg，收纳后仅15cm厚。默认韵达快递，72小时内发货，不支持顺丰。支持7天无理由。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-25T10:00:00"
+ },
+ {
+  "id": "P228",
+  "docType": "PRODUCT",
+  "category": "运动户外",
+  "title": "UPF50+户外防晒皮肤衣",
+  "content": "UPF50+男女款皮肤风衣，轻薄透气，可收纳进随身口袋，尺码S-XXL。默认中通快递，48小时内发货，可选顺丰。支持7天无理由（需吊牌完整）。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-20T10:00:00"
+ },
+ {
+  "id": "P229",
+  "docType": "PRODUCT",
+  "category": "运动户外",
+  "title": "PU材质七号篮球",
+  "content": "PU材质7号篮球，适合室内外水泥地，男女通用，标准比赛用球尺寸。默认中通快递，48小时内发货，可选顺丰。支持7天无理由（需未充气使用）。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-12T10:00:00"
+ },
+ {
+  "id": "P230",
+  "docType": "PRODUCT",
+  "category": "运动户外",
+  "title": "家用折叠静音跑步机",
+  "content": "家用静音折叠跑步机，时速1-12km，带心率手环，液压缓降。顺丰包邮，72小时内发货，支持送装一体。支持7天无理由（需未使用）。全国联保3年。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-05T10:00:00"
+ },
+ {
+  "id": "P231",
+  "docType": "PRODUCT",
+  "category": "母婴用品",
+  "title": "婴儿超薄纸尿裤 L码",
+  "content": "L码婴儿纸尿裤，72片每包，超薄透气，适合9-14kg宝宝。默认中通快递，24小时内发货，可选顺丰。拆封后不支持7天无理由。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-30T10:00:00"
+ },
+ {
+  "id": "P232",
+  "docType": "PRODUCT",
+  "category": "母婴用品",
+  "title": "大颗粒积木学习桌",
+  "content": "大颗粒积木学习桌，含120块积木，可调节高度，适合2-6岁儿童。默认中通快递，48小时内发货，可选顺丰。支持7天无理由。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-28T10:00:00"
+ },
+ {
+  "id": "P233",
+  "docType": "PRODUCT",
+  "category": "母婴用品",
+  "title": "婴儿原味营养米粉",
+  "content": "原味婴儿营养米粉，225g罐装，适合6个月以上宝宝，保质期18个月。默认中通快递，24小时内发货，可选顺丰。食品类拆封后不支持7天无理由。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-25T10:00:00"
+ },
+ {
+  "id": "P234",
+  "docType": "PRODUCT",
+  "category": "母婴用品",
+  "title": "0-12岁旋转儿童安全座椅",
+  "content": "适合0-12岁的旋转安全座椅，ISOFIX接口，侧撞保护。顺丰包邮，72小时内发货。支持7天无理由（需未使用、标签完整）。质保3年。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-20T10:00:00"
+ },
+ {
+  "id": "P235",
+  "docType": "PRODUCT",
+  "category": "母婴用品",
+  "title": "U型可拆卸孕妇枕",
+  "content": "U型孕妇枕，可拆卸设计，托腹护腰，外罩可机洗。默认中通快递，48小时内发货，可选顺丰。支持7天无理由（需未拆洗）。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-12T10:00:00"
+ },
+ {
+  "id": "P236",
+  "docType": "PRODUCT",
+  "category": "图书文具",
+  "title": "速干中性笔 60支装",
+  "content": "0.5mm黑色中性笔，60支装，速干不晕染，学生考试办公通用。默认中通快递，24小时内发货，可选顺丰。支持7天无理由。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-05T10:00:00"
+ },
+ {
+  "id": "P237",
+  "docType": "PRODUCT",
+  "category": "图书文具",
+  "title": "A5加厚笔记本 320页",
+  "content": "A5加厚笔记本，320页，100g米黄道林纸，适合课堂笔记和办公，多色可选。默认中通快递，24小时内发货，可选顺丰。支持7天无理由。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-30T10:00:00"
+ },
+ {
+  "id": "P238",
+  "docType": "PRODUCT",
+  "category": "图书文具",
+  "title": "儿童情绪管理绘本 20册",
+  "content": "3-6岁儿童情绪管理绘本，全20册，精装硬壳，亲子共读。默认中通快递，48小时内发货，可选顺丰。塑封拆封后不支持7天无理由。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-28T10:00:00"
+ },
+ {
+  "id": "P239",
+  "docType": "PRODUCT",
+  "category": "图书文具",
+  "title": "考研英语一真题详解",
+  "content": "近20年考研英语一真题详解，含答题卡和词汇手册，当年最新版。默认中通快递，24小时内发货，可选顺丰。塑封拆封后不支持7天无理由。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-25T10:00:00"
+ },
+ {
+  "id": "P240",
+  "docType": "PRODUCT",
+  "category": "图书文具",
+  "title": "和纸手账胶带礼盒 30卷",
+  "content": "和纸手账胶带，30卷装，含基础款和烫金款，带分装盒。默认中通快递，24小时内发货，可选顺丰。支持7天无理由。",
+  "status": "ACTIVE",
+  "updateTime": "2026-11-20T10:00:00"
+ }
+]

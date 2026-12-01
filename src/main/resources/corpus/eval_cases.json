@@ -1,0 +1,323 @@
+[
+ {
+  "id": 1,
+  "query": "跨店满三百减五十能和店铺券一起用吗",
+  "expectedAny": [
+   "R103"
+  ],
+  "category": "规则-叠加"
+ },
+ {
+  "id": 2,
+  "query": "优惠是按什么顺序算的",
+  "expectedAny": [
+   "R102",
+   "R150"
+  ],
+  "category": "规则-叠加"
+ },
+ {
+  "id": 3,
+  "query": "用了满减以后退一部分，优惠怎么退",
+  "expectedAny": [
+   "R104"
+  ],
+  "category": "规则-退款"
+ },
+ {
+  "id": 4,
+  "query": "运费算不算在跨店满减的门槛里",
+  "expectedAny": [
+   "R106"
+  ],
+  "category": "规则-叠加"
+ },
+ {
+  "id": 5,
+  "query": "店铺券一天最多能领几张",
+  "expectedAny": [
+   "R107"
+  ],
+  "category": "规则-优惠券"
+ },
+ {
+  "id": 6,
+  "query": "两家店的东西加起来够不够店铺券门槛",
+  "expectedAny": [
+   "R108"
+  ],
+  "category": "规则-优惠券"
+ },
+ {
+  "id": 7,
+  "query": "订单退款后优惠券会退回来吗",
+  "expectedAny": [
+   "R110",
+   "R118"
+  ],
+  "category": "规则-退款"
+ },
+ {
+  "id": 8,
+  "query": "品类券都有哪些面额",
+  "expectedAny": [
+   "R113"
+  ],
+  "category": "规则-优惠券"
+ },
+ {
+  "id": 9,
+  "query": "品类券和跨店满减哪个更划算",
+  "expectedAny": [
+   "R115"
+  ],
+  "category": "规则-叠加"
+ },
+ {
+  "id": 10,
+  "query": "品类券过期了还能不能用",
+  "expectedAny": [
+   "R116"
+  ],
+  "category": "规则-优惠券"
+ },
+ {
+  "id": 11,
+  "query": "预售定金付了不想要了能退吗",
+  "expectedAny": [
+   "R120"
+  ],
+  "category": "规则-预售"
+ },
+ {
+  "id": 12,
+  "query": "尾款什么时候可以开始付",
+  "expectedAny": [
+   "R121"
+  ],
+  "category": "规则-预售"
+ },
+ {
+  "id": 13,
+  "query": "预售的定金能用优惠券吗",
+  "expectedAny": [
+   "R123"
+  ],
+  "category": "规则-预售"
+ },
+ {
+  "id": 14,
+  "query": "预售商品一般多久发货",
+  "expectedAny": [
+   "R124"
+  ],
+  "category": "规则-预售"
+ },
+ {
+  "id": 15,
+  "query": "价格保护能保多长时间",
+  "expectedAny": [
+   "R125"
+  ],
+  "category": "规则-价保"
+ },
+ {
+  "id": 16,
+  "query": "怎么申请价保",
+  "expectedAny": [
+   "R126"
+  ],
+  "category": "规则-价保"
+ },
+ {
+  "id": 17,
+  "query": "秒杀抢到的东西能价保吗",
+  "expectedAny": [
+   "R127"
+  ],
+  "category": "规则-价保"
+ },
+ {
+  "id": 18,
+  "query": "618买的价保期是不是不一样",
+  "expectedAny": [
+   "R130"
+  ],
+  "category": "规则-价保"
+ },
+ {
+  "id": 19,
+  "query": "不到99块要多少运费",
+  "expectedAny": [
+   "R131"
+  ],
+  "category": "规则-运费"
+ },
+ {
+  "id": 20,
+  "query": "运费险最多能赔多少",
+  "expectedAny": [
+   "R132"
+  ],
+  "category": "规则-运费险"
+ },
+ {
+  "id": 21,
+  "query": "换货运费谁来出",
+  "expectedAny": [
+   "R135"
+  ],
+  "category": "规则-运费"
+ },
+ {
+  "id": 22,
+  "query": "发顺丰要补多少钱",
+  "expectedAny": [
+   "R134"
+  ],
+  "category": "规则-运费"
+ },
+ {
+  "id": 23,
+  "query": "金卡会员有什么权益",
+  "expectedAny": [
+   "R138"
+  ],
+  "category": "规则-会员"
+ },
+ {
+  "id": 24,
+  "query": "积分怎么算能抵多少钱",
+  "expectedAny": [
+   "R139"
+  ],
+  "category": "规则-会员"
+ },
+ {
+  "id": 25,
+  "query": "会员生日有礼物吗",
+  "expectedAny": [
+   "R140"
+  ],
+  "category": "规则-会员"
+ },
+ {
+  "id": 26,
+  "query": "哪些东西不支持七天无理由",
+  "expectedAny": [
+   "R143"
+  ],
+  "category": "规则-退换货"
+ },
+ {
+  "id": 27,
+  "query": "退货后钱多久到账",
+  "expectedAny": [
+   "R144"
+  ],
+  "category": "规则-退换货"
+ },
+ {
+  "id": 28,
+  "query": "还没发货能直接退款吗",
+  "expectedAny": [
+   "R145"
+  ],
+  "category": "规则-退换货"
+ },
+ {
+  "id": 29,
+  "query": "签到红包多久过期",
+  "expectedAny": [
+   "R149"
+  ],
+  "category": "规则-红包"
+ },
+ {
+  "id": 30,
+  "query": "双11一般在几月",
+  "expectedAny": [
+   "R155"
+  ],
+  "category": "规则-大促"
+ },
+ {
+  "id": 31,
+  "query": "秒杀一个人能买几件",
+  "expectedAny": [
+   "R156"
+  ],
+  "category": "规则-大促"
+ },
+ {
+  "id": 32,
+  "query": "直播间买的能价保吗",
+  "expectedAny": [
+   "R159",
+   "R127"
+  ],
+  "category": "规则-大促"
+ },
+ {
+  "id": 33,
+  "query": "耳机可以发顺丰吗",
+  "expectedAny": [
+   "P201"
+  ],
+  "category": "商品-物流"
+ },
+ {
+  "id": 34,
+  "query": "充电宝能带上飞机吗",
+  "expectedAny": [
+   "P203"
+  ],
+  "category": "商品-物流"
+ },
+ {
+  "id": 35,
+  "query": "跑步鞋剪了吊牌还能退吗",
+  "expectedAny": [
+   "P206"
+  ],
+  "category": "商品-售后"
+ },
+ {
+  "id": 36,
+  "query": "羊毛大衣是包邮的吗",
+  "expectedAny": [
+   "P207"
+  ],
+  "category": "商品-物流"
+ },
+ {
+  "id": 37,
+  "query": "扫地机器人保修几年",
+  "expectedAny": [
+   "P212"
+  ],
+  "category": "商品-售后"
+ },
+ {
+  "id": 38,
+  "query": "牛排是怎么配送的",
+  "expectedAny": [
+   "P224"
+  ],
+  "category": "商品-物流"
+ },
+ {
+  "id": 39,
+  "query": "安全座椅适合几岁的孩子",
+  "expectedAny": [
+   "P234"
+  ],
+  "category": "商品-规格"
+ },
+ {
+  "id": 40,
+  "query": "银耳羹怎么泡",
+  "expectedAny": [],
+  "category": "负例-已下架"
+ }
+]

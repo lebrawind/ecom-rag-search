@@ -1,0 +1,39 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: ecom-rag-search
+  datasource:
+    # createDatabaseIfNotExist：首次启动自动建库，省去手动 CREATE DATABASE
+    url: jdbc:mysql://localhost:3306/rag_db?useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&createDatabaseIfNotExist=true&characterEncoding=utf8
+    username: ${DB_USERNAME:}
+    password: ${DB_PASSWORD:}
+  sql:
+    init:
+      mode: always
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      timeout: 2s
+      lettuce:
+        pool:
+          max-active: 16
+          max-idle: 8
+  elasticsearch:
+    uris: http://${ES_HOST:localhost}:9200
+    connection-timeout: 5s
+    socket-timeout: 30s
+
+mybatis:
+  configuration:
+    map-underscore-to-camel-case: true
+
+deepseek:
+  api-key: ${DEEPSEEK_API_KEY:}
+  base-url: https://api.deepseek.com/v1
+
+logging:
+  level:
+    com.rag: INFO

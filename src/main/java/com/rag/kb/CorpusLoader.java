@@ -6,6 +6,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
+import org.springframework.core.annotation.Order;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Component;
 
@@ -17,7 +18,9 @@ import java.util.HexFormat;
 /**
  * 首次启动把语料与评测集灌入 MySQL（表为空时才导入，幂等）。
  * 语料是 JSON 文件而非 SQL 脚本：结构化、易维护，content_hash 在此统一计算。
+ * @Order(1)：必须在 ES 索引引导（@Order(2)）之前执行——ES 要从库里读 ACTIVE 文档。
  */
+@Order(1)
 @Component
 public class CorpusLoader implements ApplicationRunner {
 

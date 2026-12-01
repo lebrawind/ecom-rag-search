@@ -1,0 +1,60 @@
+package com.rag.kb;
+
+import dev.langchain4j.data.embedding.Embedding;
+import dev.langchain4j.model.embedding.EmbeddingModel;
+import dev.langchain4j.model.embedding.onnx.bgesmallzhv15.BgeSmallZhV15EmbeddingModel;
+import org.springframework.stereotype.Component;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * 向量路召回：进程内 BGE 模型 + 内存向量表。
+ * 100 条短文档全量驻内存（97×512 floats ≈ 200KB），重启时全量重算约 3 秒——
+ * 量级下"不持久化"比"持久化+加载"更简单。量级上万后再考虑持久化/增量。
+ */
+@Component
+public class EmbeddingService {
+
+    private final EmbeddingModel model = new BgeSmallZhV15EmbeddingModel();
+    private final Map<String, float[]> vectors = new ConcurrentHashMap<>();
+
+    /** 只嵌入 ACTIVE 文档（OFFLINE 不该被向量召回） */
+    public void indexDocuments(List<KbDocument> docs) {
+        for (KbDocument d : docs) {
+            vectors.put(d.getId(), embed(d.getTitle() + "\n" + d.getContent()));
+        }
+    }
+
+    /** 向量路召回：query 与全部文档算余弦，按相似度降序取前 k */
+    public List<Map.Entry<String, Double>> recall(String query, int k) {
+        float[] q = embed(query);
+        List<Map.Entry<String, Double>> all = new ArrayList<>();
+        for (var e : vectors.entrySet()) {
+            all.add(Map.entry(e.getKey(), cosine(q, e.getValue())));
+        }
+        all.sort(Comparator.<Map.Entry<String, Double>>comparingDouble(Map.Entry::getValue).reversed());
+        return all.subList(0, Math.min(k, all.size()));
+    }
+
+    public int docCount() { return vectors.size(); }
+
+    private float[] embed(String text) {
+        Embedding emb = model.embed(text).content();
+        return emb.vector();
+    }
+
+    static double cosine(float[] a, float[] b) {
+        double dot = 0, normA = 0, normB = 0;
+        for (int i = 0; i < a.length; i++) {
+            dot += (double) a[i] * b[i];
+            normA += (double) a[i] * a[i];
+            normB += (double) b[i] * b[i];
+        }
+        if (normA == 0 || normB == 0) return 0.0;   // 零向量防护：NaN 会静默污染排序
+        return dot / (Math.sqrt(normA) * Math.sqrt(normB));
+    }
+}

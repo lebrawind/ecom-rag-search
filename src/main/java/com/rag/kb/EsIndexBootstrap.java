@@ -72,4 +72,23 @@ public class EsIndexBootstrap implements ApplicationRunner {
         client.bulk(br.build());
         client.indices().refresh(r -> r.index(INDEX));
     }
+
+    /** 增量：单个文档更新/新增（MQ 消费者调用） */
+    public void indexSingle(KbDocument doc) throws Exception {
+        client.index(i -> i.index(INDEX).id(doc.getId())
+                .document(Map.of(
+                        "title", doc.getTitle(),
+                        "content", doc.getContent(),
+                        "docType", doc.getDocType(),
+                        "category", doc.getCategory(),
+                        "status", doc.getStatus(),
+                        "updateTime", doc.getUpdateTime().toString())));
+        client.indices().refresh(r -> r.index(INDEX));
+    }
+
+    /** 增量：从索引中删除单个文档 */
+    public void removeSingle(String docId) throws Exception {
+        client.delete(d -> d.index(INDEX).id(docId));
+        client.indices().refresh(r -> r.index(INDEX));
+    }
 }

@@ -42,6 +42,16 @@ public class EmbeddingService {
 
     public int docCount() { return vectors.size(); }
 
+    /** 增量：单个文档嵌入/更新（MQ 消费者调用） */
+    public void indexSingle(KbDocument doc) {
+        vectors.put(doc.getId(), embed(doc.getTitle() + "\n" + doc.getContent()));
+    }
+
+    /** 增量：删除单个文档的向量（下架/删除时） */
+    public void removeSingle(String docId) {
+        vectors.remove(docId);
+    }
+
     private float[] embed(String text) {
         Embedding emb = model.embed(text).content();
         return emb.vector();

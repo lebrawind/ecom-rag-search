@@ -30,6 +30,11 @@ mybatis:
   configuration:
     map-underscore-to-camel-case: true
 
+rocketmq:
+  name-server: ${ROCKETMQ_NS:127.0.0.1:9876}
+  producer:
+    group: rag-search-producer
+
 deepseek:
   api-key: ${DEEPSEEK_API_KEY:}
   base-url: https://api.deepseek.com/v1

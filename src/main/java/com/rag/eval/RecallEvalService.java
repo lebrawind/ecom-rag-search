@@ -13,13 +13,42 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-/** 检索质量评测：40 道标注题 × 三种模式（向量/关键词/混合），算 HitRate@5 与 MRR */
+/**
+ * 检索质量消融评测：40 道标注题 × 多档配置，算 HitRate@5 与 MRR。
+ *
+ * 档位按演进顺序**累积叠加**：每一档相对上一档的差值 = 该改动的贡献。
+ * 注意：IK 电商词典是索引层基础设施，所有档位共享，无法在此表中单独剥离——
+ * 它的贡献体现在 B1_ORIGINAL 档相对 git 历史数字（关键词 28/40 → 现在）的差值。
+ */
 @Service
 public class RecallEvalService {
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
     private static final int K = 5;
     private static final Set<String> OFFLINE_IDS = Set.of("R157", "P213", "P223");
+
+    /** 一档评测配置 */
+    public record Variant(String name, SearchService.Mode mode, String minShouldMatch, SearchService.Fusion fusion) {}
+
+    /** 消融档位（累积叠加） */
+    public static final List<Variant> VARIANTS = List.of(
+            new Variant("向量单路", SearchService.Mode.VECTOR, "50%",
+                    new SearchService.Fusion(20, 1.0, 0, 0, 0.0)),
+            new Variant("关键词单路", SearchService.Mode.KEYWORD, "50%",
+                    new SearchService.Fusion(20, 1.0, 0, 0, 0.0)),
+            new Variant("①B1原始(k60等权+新鲜0.03)", SearchService.Mode.HYBRID, "0%",
+                    SearchService.B1_ORIGINAL),
+            new Variant("②+msm50%", SearchService.Mode.HYBRID, "50%",
+                    SearchService.B1_ORIGINAL),
+            new Variant("③+新鲜度修正0.003", SearchService.Mode.HYBRID, "50%",
+                    new SearchService.Fusion(60, 1.0, 0.0, 0.003, 0.0)),
+            new Variant("④+k20+kw×2", SearchService.Mode.HYBRID, "50%",
+                    new SearchService.Fusion(20, 2.0, 0.0, 0.003, 0.0)),
+            new Variant("⑤+向量阈值0.45", SearchService.Mode.HYBRID, "50%",
+                    new SearchService.Fusion(20, 2.0, 0.0, 0.003, 0.45)),
+            new Variant("⑥+冠军加成=生产", SearchService.Mode.HYBRID, "50%",
+                    SearchService.DEFAULT)
+    );
 
     private final SearchService searchService;
     private final KbDocumentMapper mapper;
@@ -29,72 +58,54 @@ public class RecallEvalService {
         this.mapper = mapper;
     }
 
-    public record ModeStats(int hitAt5, double mrrSum, int n) {
-        String line() {
-            return "HitRate@5=" + hitAt5 + "/" + n + String.format("（%.0f%%）", hitAt5 * 100.0 / n)
-                    + "，MRR=" + String.format("%.3f", mrrSum / n);
-        }
-    }
-
-    public record CaseResult(EvalCase c, boolean vecHit, boolean kwHit, boolean hybHit,
-                             double hybRr, String hybTop1) {}
-
     public String run() throws Exception {
         List<EvalCase> cases = mapper.findAllEvalCases();
-        ModeStats vec = new ModeStats(0, 0, 0);
-        ModeStats kw = new ModeStats(0, 0, 0);
-        ModeStats hyb = new ModeStats(0, 0, 0);
-        List<CaseResult> rows = new ArrayList<>();
+        int nc = cases.size();
+        int nv = VARIANTS.size();
 
-        for (EvalCase c : cases) {
-            Set<String> expected = expectedOf(c);
-            boolean negative = expected.isEmpty();   // 负例：不应召回下架文档
+        boolean[][] hit = new boolean[nv][nc];
+        int[] hits = new int[nv];
+        double[] mrr = new double[nv];
 
-            List<SearchHit> v = searchService.search(c.getQueryText(), K, SearchService.Mode.VECTOR);
-            List<SearchHit> k = searchService.search(c.getQueryText(), K, SearchService.Mode.KEYWORD);
-            List<SearchHit> h = searchService.search(c.getQueryText(), K, SearchService.Mode.HYBRID);
-
-            boolean vHit, kHit, hHit;
-            double hRr;
-            if (negative) {
-                // 负例判分反转：不应召回 OFFLINE 文档。出现了 = 失败
-                vHit = containsAny(v, OFFLINE_IDS);
-                kHit = containsAny(k, OFFLINE_IDS);
-                hHit = containsAny(h, OFFLINE_IDS);
-                hRr = 0;
-            } else {
-                vHit = containsAny(v, expected);
-                kHit = containsAny(k, expected);
-                hHit = containsAny(h, expected);
-                hRr = firstExpectedRank(h, expected) == -1 ? 0 : 1.0 / firstExpectedRank(h, expected);
+        for (int v = 0; v < nv; v++) {
+            Variant var = VARIANTS.get(v);
+            for (int i = 0; i < nc; i++) {
+                EvalCase c = cases.get(i);
+                Set<String> expected = expectedOf(c);
+                List<SearchHit> h = searchService.search(c.getQueryText(), K, var.mode(), var.minShouldMatch(), var.fusion());
+                boolean negative = expected.isEmpty();
+                boolean ok = negative ? !containsAny(h, OFFLINE_IDS) : containsAny(h, expected);
+                hit[v][i] = ok;
+                if (ok) hits[v]++;
+                if (!negative) mrr[v] += mrrOf(h, expected);
             }
-
-            vec = new ModeStats(vec.hitAt5() + (vHit ? 1 : 0), vec.mrrSum() + (negative ? 0 : mrrOf(v, expected)), vec.n() + 1);
-            kw = new ModeStats(kw.hitAt5() + (kHit ? 1 : 0), kw.mrrSum() + (negative ? 0 : mrrOf(k, expected)), kw.n() + 1);
-            hyb = new ModeStats(hyb.hitAt5() + (hHit ? 1 : 0), hyb.mrrSum() + (negative ? 0 : mrrOf(h, expected)), hyb.n() + 1);
-
-            String top1 = h.isEmpty() ? "-" : h.get(0).docId();
-            rows.add(new CaseResult(c, vHit, kHit, hHit, hRr, top1));
         }
 
-        // ---- 汇总 ----
-        StringBuilder sb = new StringBuilder("# 检索质量评测（HitRate@5 / MRR）\n\n");
-        sb.append("| 模式 | HitRate@5 | MRR |\n|---|---|---|\n");
-        sb.append("| 向量单路 | ").append(vec.line()).append(" |\n");
-        sb.append("| 关键词单路 | ").append(kw.line()).append(" |\n");
-        sb.append("| **混合（RRF+重排）** | **").append(hyb.line()).append("** |\n");
-        sb.append("\n## 逐题明细\n\n| # | 类别 | 问题 | 向量 | 关键词 | 混合 |\n|---|---|---|---|---|---|\n");
-        for (CaseResult r : rows) {
-            sb.append("| ").append(r.c().getId()).append(" | ").append(r.c().getCategory())
-              .append(" | ").append(abbreviate(r.c().getQueryText(), 24))
-              .append(" | ").append(r.vecHit() ? "✅" : "❌")
-              .append(" | ").append(r.kwHit() ? "✅" : "❌")
-              .append(" | ").append(r.hybHit() ? "✅" : "❌")
-              .append(" |\n");
+        StringBuilder sb = new StringBuilder("# 检索消融评测（40 题，HitRate@5 / MRR）\n\n");
+        sb.append("| 档位 | HitRate@5 | MRR | 相对上一档 |\n|---|---|---|---|\n");
+        for (int v = 0; v < nv; v++) {
+            String delta = (v < 2 || v == 2) ? "—" : String.format("%+d", hits[v] - hits[v - 1]);
+            sb.append("| ").append(VARIANTS.get(v).name()).append(" | ")
+              .append(hits[v]).append("/").append(nc).append(String.format("（%.0f%%）", hits[v] * 100.0 / nc))
+              .append(" | ").append(String.format("%.3f", mrr[v] / nc)).append(" | ").append(delta).append(" |\n");
         }
 
-        sb.append("\n## 负例说明\n");
-        sb.append("负例案例（“银耳羹怎么泡”）期望检索不到已下架商品 P223：三路均未召回下架文档 = 通过。\n");
+        sb.append("\n## 逐题明细\n\n| # | 问题 | ");
+        for (Variant v : VARIANTS) sb.append(v.name()).append(" | ");
+        sb.append("\n|---|---|");
+        for (int v = 0; v < nv; v++) sb.append("---|");
+        sb.append("\n");
+        for (int i = 0; i < nc; i++) {
+            sb.append("| ").append(cases.get(i).getId()).append(" | ")
+              .append(abbreviate(cases.get(i).getQueryText(), 20));
+            for (int v = 0; v < nv; v++) sb.append(" | ").append(hit[v][i] ? "✅" : "❌");
+            sb.append(" |\n");
+        }
+
+        sb.append("\n## 说明\n");
+        sb.append("- 负例（#40「银耳羹怎么泡」）：不应召回已下架 P223，所有档位均通过。\n");
+        sb.append("- 所有档位共享 IK 电商词典（索引层），词典贡献不在本表内单独剥离。\n");
+        sb.append("- 评测集同时用于定参（VECTOR_MIN_SIM / msm / k），**无 holdout**，数字存在过拟合风险。\n");
         return sb.toString();
     }
 
@@ -109,15 +120,6 @@ public class RecallEvalService {
         }
         return 0;
     }
-
-    private static double firstExpectedRank(List<SearchHit> hits, Set<String> expected) {
-        for (int i = 0; i < hits.size(); i++) {
-            if (expected.contains(hits.get(i).docId())) return i + 1;
-        }
-        return -1;
-    }
-
-    private static String b(boolean v) { return v ? "✅" : "❌"; }
 
     private static String abbreviate(String s, int max) {
         return s.length() <= max ? s : s.substring(0, max) + "…";

@@ -8,7 +8,12 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-/** 关键词路召回：ES match 查询（IK 分词），title 加权，ACTIVE 过滤 */
+/**
+ * 关键词路召回：ES match 查询（IK 分词），title 加权，ACTIVE 过滤。
+ *
+ * minimum_should_match="60%"：问句被切成多个词项后，要求文档至少命中其中 60%，
+ * 否则"只含一个高频词"（如几十条商品都写"顺丰"）的文档会靠词频挤进前排。
+ */
 @Component
 public class EsSearchService {
 
@@ -19,6 +24,11 @@ public class EsSearchService {
     public record EsHit(String docId, double score) {}
 
     public List<EsHit> keywordSearch(String query, int topK) throws Exception {
+        return keywordSearch(query, topK, "60%");
+    }
+
+    /** 可指定 minimum_should_match 的版本：评测时对比不同严格程度 */
+    public List<EsHit> keywordSearch(String query, int topK, String minShouldMatch) throws Exception {
         SearchResponse<Map> resp = client.search(s -> s
                 .index(EsIndexBootstrap.INDEX)
                 .size(topK)
@@ -26,7 +36,8 @@ public class EsSearchService {
                         .must(m -> m.match(mm -> mm
                                 .field("content")
                                 .query(query)
-                                .analyzer("ik_smart")))          // 查询用粗粒度，减少误召回
+                                .analyzer("ik_smart")
+                                .minimumShouldMatch(minShouldMatch)))       // 命中词项不足则不召回
                         .should(sh -> sh.match(sm -> sm
                                 .field("title")
                                 .query(query)

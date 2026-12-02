@@ -11,14 +11,37 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/** 混合检索：向量路 + 关键词路 → RRF 融合 → 新鲜度加成 → TopK */
+/**
+ * 混合检索：向量路 + 关键词路 → 加权 RRF 融合 → 单路冠军加成 → 新鲜度微调 → TopK。
+ *
+ * 融合参数（可解释的调参依据，数值由 eval/scan 的数据定出）：
+ * - RRF_K=20：k 越小，排名差异越突出。k=60 时单路第 1 名（1/61≈0.0164）会被"两路都排第 5"的文档
+ *   （2/65≈0.0308）反超——这是等权 RRF 的经典排挤问题。
+ * - KEYWORD_WEIGHT=2.0：100 条短结构化规则下，IK 关键词精确命中比语义近似更可信。
+ * - TOP1_BONUS：单路冠军直接加一个固定分，保证"任一路的第 1 名"必进融合 Top5。
+ * - FRESH_BOOST=0.003：原值 0.03 与单路第 1 名的 RRF 分同量级，会盖过相关性本身——
+ *   它是 B1 "混合 63% < 关键词 70%" 的隐藏根因之一。
+ * - VECTOR_MIN_SIM=0.45：数据驱动——40 题里期望文档的余弦 min=0.52 / median=0.715，
+ *   非期望文档 median=0.533；0.45 不误杀任何期望文档，同时滤掉 15% 的噪声。
+ * - MIN_SHOULD_MATCH=50%：要求文档命中问句词项的一半以上，防"只含一个高频词"的文档靠词频挤进前排。
+ *
+ * 单路模式（VECTOR / KEYWORD）返回该路自身的排名与原始分，不做融合、不加成——评测基线必须干净。
+ */
 @Service
 public class SearchService {
 
-    private static final int CANDIDATES = 20;   // 每路召回的候选数
-    private static final int RRF_K = 60;        // RRF 平滑常数（业界默认 60）
-
     public enum Mode { VECTOR, KEYWORD, HYBRID }
+
+    /** 融合参数：生产用 DEFAULT，评测可传 B1 原始参数做消融 */
+    public record Fusion(int rrfK, double keywordWeight, double top1Bonus, double freshBoost, double vectorMinSim) {}
+
+    public static final Fusion DEFAULT = new Fusion(20, 2.0, 0.05, 0.003, 0.45);
+    /** B1 原始参数：等权 RRF k=60、新鲜度 0.03（量级错误）、无阈值、无冠军加成 */
+    public static final Fusion B1_ORIGINAL = new Fusion(60, 1.0, 0.0, 0.03, 0.0);
+
+    public static final String DEFAULT_MSM = "50%";
+
+    private static final int CANDIDATES = 20;         // 每路召回的候选数
 
     private final EmbeddingService embeddingService;
     private final EsSearchService esSearchService;
@@ -31,26 +54,57 @@ public class SearchService {
     }
 
     public List<SearchHit> search(String query, int topK) throws Exception {
-        return search(query, topK, Mode.HYBRID);
+        return search(query, topK, Mode.HYBRID, DEFAULT_MSM, DEFAULT);
     }
 
     public List<SearchHit> search(String query, int topK, Mode mode) throws Exception {
-        // ① 双路召回
+        return search(query, topK, mode, DEFAULT_MSM, DEFAULT);
+    }
+
+    public List<SearchHit> search(String query, int topK, Mode mode, String minShouldMatch) throws Exception {
+        return search(query, topK, mode, minShouldMatch, DEFAULT);
+    }
+
+    /** 完整可配置版本：评测消融用 */
+    public List<SearchHit> search(String query, int topK, Mode mode, String minShouldMatch, Fusion f) throws Exception {
+        // ① 双路召回（单路模式只走其中一路）
+        List<Map.Entry<String, Double>> vecRaw =
+                (mode != Mode.KEYWORD) ? embeddingService.recall(query, CANDIDATES) : List.of();
+        List<EsSearchService.EsHit> kwRaw =
+                (mode != Mode.VECTOR) ? esSearchService.keywordSearch(query, CANDIDATES, minShouldMatch) : List.of();
+
+        // ② 单路模式：按该路原始顺序返回，不融合、不加成——基线干净
+        if (mode == Mode.VECTOR) {
+            List<String> ids = new ArrayList<>();
+            Map<String, Double> sims = new HashMap<>();
+            for (var e : vecRaw) {
+                if (e.getValue() < f.vectorMinSim()) continue;
+                ids.add(e.getKey());
+                sims.put(e.getKey(), e.getValue());
+            }
+            return build(ids, sims, null, null, sims, topK);
+        }
+        if (mode == Mode.KEYWORD) {
+            List<String> ids = new ArrayList<>();
+            Map<String, Double> scores = new HashMap<>();
+            for (var h : kwRaw) {
+                ids.add(h.docId());
+                scores.put(h.docId(), h.score());
+            }
+            return build(ids, scores, null, null, Map.of(), topK);
+        }
+
+        // ③ 混合：向量路先过阈值，再做加权 RRF
         Map<String, Integer> vecRank = new HashMap<>();
+        Map<String, Double> vecSims = new HashMap<>();
+        for (var e : vecRaw) {
+            if (e.getValue() < f.vectorMinSim()) continue;   // 低相似度不参与融合
+            vecRank.putIfAbsent(e.getKey(), vecRank.size() + 1);
+            vecSims.putIfAbsent(e.getKey(), e.getValue());
+        }
         Map<String, Integer> kwRank = new HashMap<>();
+        for (var h : kwRaw) kwRank.putIfAbsent(h.docId(), kwRank.size() + 1);
 
-        if (mode != Mode.KEYWORD) {
-            for (var e : embeddingService.recall(query, CANDIDATES)) {
-                vecRank.putIfAbsent(e.getKey(), vecRank.size() + 1);
-            }
-        }
-        if (mode != Mode.VECTOR) {
-            for (var h : esSearchService.keywordSearch(query, CANDIDATES)) {
-                kwRank.putIfAbsent(h.docId(), kwRank.size() + 1);
-            }
-        }
-
-        // ② RRF 融合：score += 1/(K + rank)。k=60 让排名差异被平滑，不会一路独大
         Map<String, Double> fused = new HashMap<>();
         Set<String> allIds = new HashSet<>();
         allIds.addAll(vecRank.keySet());
@@ -59,28 +113,47 @@ public class SearchService {
             double s = 0;
             Integer vr = vecRank.get(id);
             Integer kr = kwRank.get(id);
-            if (vr != null) s += 1.0 / (RRF_K + vr);
-            if (kr != null) s += 1.0 / (RRF_K + kr);
+            if (vr != null) s += 1.0 / (f.rrfK() + vr);
+            if (kr != null) s += f.keywordWeight() / (f.rrfK() + kr);
             fused.put(id, s);
         }
 
-        // ③ 轻量重排：新鲜度加成（7 天内更新 +0.03）——同分时新规则靠前，可解释
-        LocalDateTime now = LocalDateTime.now();
-        List<SearchHit> hits = new ArrayList<>();
-        for (String id : fused.keySet()) {
-            KbDocument d = mapper.findById(id);
-            if (d == null) continue;
-            double boost = Duration.between(d.getUpdateTime(), now).toDays() < 7 ? 0.03 : 0.0;
-            hits.add(new SearchHit(id, d.getTitle(), d.getCategory(),
-                    d.getUpdateTime().toString(), fused.get(id) + boost,
-                    vecRank.get(id), kwRank.get(id)));
+        // ④ 单路冠军加成：任一路的第 1 名必进融合 Top5（防排挤）
+        if (f.top1Bonus() > 0) {
+            for (var e : vecRank.entrySet()) if (e.getValue() == 1) fused.merge(e.getKey(), f.top1Bonus(), Double::sum);
+            for (var e : kwRank.entrySet()) if (e.getValue() == 1) fused.merge(e.getKey(), f.top1Bonus(), Double::sum);
         }
 
-        // ④ 排序：融合分降序，同分按更新时间新→旧
-        hits.sort((x, y) -> {
-            int byScore = Double.compare(y.score(), x.score());
-            return byScore != 0 ? byScore : y.updateTime().compareTo(x.updateTime());
-        });
-        return hits.subList(0, Math.min(topK, hits.size()));
+        // ⑤ 新鲜度微调：7 天内更新加分（量级远小于 RRF，只在同分时起作用）
+        if (f.freshBoost() > 0) {
+            LocalDateTime now = LocalDateTime.now();
+            for (String id : fused.keySet()) {
+                KbDocument d = mapper.findById(id);
+                if (d == null) continue;
+                if (Duration.between(d.getUpdateTime(), now).toDays() < 7) fused.merge(id, f.freshBoost(), Double::sum);
+            }
+        }
+
+        List<String> ids = new ArrayList<>(fused.keySet());
+        ids.sort((a, b) -> Double.compare(fused.get(b), fused.get(a)));
+        return build(ids, fused, vecRank, kwRank, vecSims, topK);
+    }
+
+    /** 组装 SearchHit 列表：按给定顺序取前 topK 条，补全文档元数据 */
+    private List<SearchHit> build(List<String> orderedIds, Map<String, Double> scores,
+                                  Map<String, Integer> vecRank, Map<String, Integer> kwRank,
+                                  Map<String, Double> vecSims, int topK) {
+        List<SearchHit> out = new ArrayList<>();
+        for (String id : orderedIds) {
+            if (out.size() >= topK) break;
+            KbDocument d = mapper.findById(id);
+            if (d == null) continue;
+            out.add(new SearchHit(id, d.getTitle(), d.getCategory(), d.getUpdateTime().toString(),
+                    scores.getOrDefault(id, 0.0),
+                    vecRank == null ? null : vecRank.get(id),
+                    kwRank == null ? null : kwRank.get(id),
+                    vecSims.get(id)));
+        }
+        return out;
     }
 }

@@ -6,10 +6,13 @@ import com.rag.kb.SearchHit;
 import com.rag.kb.SearchService;
 import dev.langchain4j.model.chat.ChatModel;
 import dev.langchain4j.model.openai.OpenAiChatModel;
+import com.rag.cache.QueryCacheService;
+import com.fasterxml.jackson.core.type.TypeReference;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.time.Duration;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.List;
 import java.util.Objects;
 import java.util.stream.Collectors;
@@ -32,13 +35,16 @@ public class AskService {
     private final SearchService searchService;
     private final KbDocumentMapper mapper;
     private final ChatModel model;
+    private final QueryCacheService cache;
 
     public AskService(SearchService searchService,
                       KbDocumentMapper mapper,
+                      QueryCacheService cache,
                       @Value("${deepseek.api-key}") String apiKey,
                       @Value("${deepseek.base-url}") String baseUrl) {
         this.searchService = searchService;
         this.mapper = mapper;
+        this.cache = cache;
         this.model = OpenAiChatModel.builder()
                 .apiKey(apiKey)
                 .baseUrl(baseUrl)
@@ -49,13 +55,25 @@ public class AskService {
     }
 
     public AskResult ask(String question) {
+        // ① 先查缓存：命中直接返回（cacheHit=true，供压测观测）
+        AskResult cached = cache.load("ask:" + question, new TypeReference<AskResult>() {});
+        if (cached != null) {
+            return new AskResult(cached.question(), cached.answer(), cached.sources(),
+                    cached.degraded(), cached.degradationReason(), cached.latencyMs(), true);
+        }
+
         long t0 = System.currentTimeMillis();
         try {
-            return doAsk(question, t0);
+            AskResult r = doAsk(question, t0);
+            // ② 写缓存：空结果/降级 60s（防穿透），正常 300s+随机（防雪崩）
+            long ttl = (r.degraded() || r.sources().isEmpty())
+                    ? 60 : 300 + ThreadLocalRandom.current().nextInt(0, 60);
+            cache.store("ask:" + question, r, Duration.ofSeconds(ttl));
+            return r;
         } catch (Exception e) {
             // 检索或 LLM 任一环节失败 → 降级（不能让异常裸飞成 500）
             return new AskResult(question, "服务暂时不可用，请稍后再试或联系人工客服。",
-                    List.of(), true, "错误: " + e.getMessage(), System.currentTimeMillis() - t0);
+                    List.of(), true, "错误: " + e.getMessage(), System.currentTimeMillis() - t0, false);
         }
     }
 
@@ -64,7 +82,7 @@ public class AskService {
         List<SearchHit> hits = searchService.search(question, TOP_K);
         if (hits.isEmpty()) {
             return new AskResult(question, "未找到相关信息，请换个说法或联系人工客服。",
-                    List.of(), true, "无检索结果", System.currentTimeMillis() - t0);
+                    List.of(), true, "无检索结果", System.currentTimeMillis() - t0, false);
         }
 
         // ② 取全文（SearchHit 只有 id/title，生成需要 content）
@@ -82,7 +100,7 @@ public class AskService {
             long latency = System.currentTimeMillis() - t0;
             return new AskResult(question, answer,
                     docs.stream().map(d -> new AskResult.SourceRef(d.getId(), d.getTitle())).toList(),
-                    false, "", latency);
+                    false, "", latency, false);
         } catch (Exception e) {
             // 降级：LLM 不可用时返回检索原文，用户至少能看到规则内容
             String fallback = docs.stream()
@@ -91,7 +109,7 @@ public class AskService {
             long latency = System.currentTimeMillis() - t0;
             return new AskResult(question, "（AI 暂不可用，以下为相关规则原文）\n" + fallback,
                     docs.stream().map(d -> new AskResult.SourceRef(d.getId(), d.getTitle())).toList(),
-                    true, "LLM 调用失败: " + e.getMessage(), latency);
+                    true, "LLM 调用失败: " + e.getMessage(), latency, false);
         }
     }
 

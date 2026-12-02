@@ -9,7 +9,8 @@ public record AskResult(
         List<SourceRef> sources,    // 引用的文档列表（可溯源）
         boolean degraded,           // true = LLM 调用失败，降级为检索原文
         String degradationReason,   // 降级原因（degraded=true 时有值）
-        long latencyMs
+        long latencyMs,
+        boolean cacheHit            // true = 本次响应来自 Redis 缓存（观测缓存效果用）
 ) {
     public record SourceRef(String docId, String title) {}
 }

@@ -1,5 +1,6 @@
 package com.rag.kb;
 
+import com.rag.cache.QueryCacheService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.apache.rocketmq.spring.annotation.RocketMQMessageListener;
 import org.apache.rocketmq.spring.core.RocketMQListener;
@@ -22,13 +23,16 @@ public class KbChangeConsumer implements RocketMQListener<String> {
     private final KbDocumentMapper docMapper;
     private final EmbeddingService embeddingService;
     private final EsIndexBootstrap esIndex;
+    private final QueryCacheService cacheService;
 
     public KbChangeConsumer(JdbcTemplate jdbc, KbDocumentMapper docMapper,
-                            EmbeddingService embeddingService, EsIndexBootstrap esIndex) {
+                            EmbeddingService embeddingService, EsIndexBootstrap esIndex,
+                            QueryCacheService cacheService) {
         this.jdbc = jdbc;
         this.docMapper = docMapper;
         this.embeddingService = embeddingService;
         this.esIndex = esIndex;
+        this.cacheService = cacheService;
     }
 
     @Override
@@ -60,6 +64,8 @@ public class KbChangeConsumer implements RocketMQListener<String> {
                 esIndex.indexSingle(doc);
                 log.info("[MQ] 已增量更新: {}", event.docId());
             }
+            // ③ 知识已变更 → 清空查询缓存（否则旧答案还会被缓存 5 分钟）
+            cacheService.clearAll();
         } catch (Exception e) {
             log.error("[MQ] 消费失败", e);
             throw new RuntimeException("消费失败，触发 MQ 重试", e);   // 抛出 → MQ 稍后重投

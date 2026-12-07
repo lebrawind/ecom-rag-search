@@ -7,7 +7,10 @@ import com.rag.kb.SearchHit;
 import com.rag.kb.SearchService;
 import com.fasterxml.jackson.core.type.TypeReference;
 import dev.langchain4j.model.chat.ChatModel;
+import dev.langchain4j.model.chat.listener.ChatModelListener;
+import dev.langchain4j.model.chat.listener.ChatModelResponseContext;
 import dev.langchain4j.model.openai.OpenAiChatModel;
+import dev.langchain4j.model.output.TokenUsage;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -29,6 +32,8 @@ import java.util.stream.Collectors;
  * - 证据门控：证据不足时不调 LLM 直接返回"未找到"——省成本 + 防"证据不足硬答"的幻觉
  * - 引用校验：回答里的 [n] 必须指向真实 source；越界引用 = LLM 编造的来源，标记出来
  * - LLM 超时/异常 → 降级返回检索原文（用户至少能看到规则内容，不是空白页）
+ * - 元数据过滤：可选 category / docType，只在该业务线的知识里检索（前置过滤，见 SearchService.Filter）
+ * - 分段计量：retrievalMs / llmMs / inputTokens / outputTokens——"慢在哪、贵在哪"要有数字
  */
 @Service
 public class AskService {
@@ -61,24 +66,37 @@ public class AskService {
                 .modelName("deepseek-chat")
                 .temperature(0.3)
                 .timeout(LLM_TIMEOUT)
+                .listeners(List.of(new TokenCapture()))   // 单次调用的 token 计量
                 .build();
     }
 
     public AskResult ask(String question) {
+        return ask(question, SearchService.Filter.NONE);
+    }
+
+    /**
+     * 带元数据过滤的问答：只在该业务线/类型的知识里检索。
+     * 缓存键必须带上过滤条件——否则"只查价保"得到的答案会被当成"全库"的答案返回给别人。
+     */
+    public AskResult ask(String question, SearchService.Filter filter) {
+        SearchService.Filter fl = filter == null ? SearchService.Filter.NONE : filter;
+        String key = "ask:" + question + fl.cacheSuffix();
+
         // ① 先查缓存：命中直接返回（cacheHit=true，供压测观测）
-        AskResult cached = cache.load("ask:" + question, new TypeReference<AskResult>() {});
+        AskResult cached = cache.load(key, new TypeReference<AskResult>() {});
         if (cached != null) {
             return new AskResult(cached.question(), cached.answer(), cached.sources(),
-                    cached.degraded(), cached.degradationReason(), cached.latencyMs(), true, cached.evidence());
+                    cached.degraded(), cached.degradationReason(), cached.latencyMs(), true, cached.evidence(),
+                    cached.retrievalMs(), cached.llmMs(), cached.inputTokens(), cached.outputTokens());
         }
 
         long t0 = System.currentTimeMillis();
         try {
-            AskResult r = doAsk(question, t0);
+            AskResult r = doAsk(question, t0, fl);
             // ② 写缓存：证据不足/降级 60s（防穿透），正常 300s+随机（防雪崩）
             long ttl = (r.degraded() || r.sources().isEmpty())
                     ? 60 : 300 + ThreadLocalRandom.current().nextInt(0, 60);
-            cache.store("ask:" + question, r, Duration.ofSeconds(ttl));
+            cache.store(key, r, Duration.ofSeconds(ttl));
             return r;
         } catch (Exception e) {
             // 检索或 LLM 任一环节失败 → 降级（不能让异常裸飞成 500）
@@ -88,11 +106,13 @@ public class AskService {
         }
     }
 
-    private AskResult doAsk(String question, long t0) throws Exception {
-        // ① 检索
-        List<SearchHit> hits = searchService.search(question, TOP_K);
+    private AskResult doAsk(String question, long t0, SearchService.Filter filter) throws Exception {
+        // ① 检索（含元数据前置过滤）
+        long tRetrieval = System.currentTimeMillis();
+        List<SearchHit> hits = searchService.search(question, TOP_K, filter);
+        long retrievalMs = System.currentTimeMillis() - tRetrieval;
         if (hits.isEmpty()) {
-            return insufficient(question, t0, 0, false, "无检索结果");
+            return insufficient(question, t0, 0, false, "无检索结果", retrievalMs);
         }
 
         // ② 证据门控：Top1 向量相似度低 且 关键词路没命中 Top1 → 证据不足，不调 LLM
@@ -101,7 +121,8 @@ public class AskService {
         boolean kwHit = top1.keywordRank() != null && top1.keywordRank() == 1;
         if (top1Sim < EVIDENCE_MIN_SIM && !kwHit) {
             return insufficient(question, t0, top1Sim, kwHit,
-                    String.format("证据不足（Top1 相似度 %.2f < %.2f，且关键词未精确命中）", top1Sim, EVIDENCE_MIN_SIM));
+                    String.format("证据不足（Top1 相似度 %.2f < %.2f，且关键词未精确命中）", top1Sim, EVIDENCE_MIN_SIM),
+                    retrievalMs);
         }
 
         // ③ 取全文（SearchHit 只有 id/title，生成需要 content）
@@ -116,28 +137,37 @@ public class AskService {
         List<AskResult.SourceRef> sources = docs.stream()
                 .map(d -> new AskResult.SourceRef(d.getId(), d.getTitle())).toList();
 
+        long tLlm = System.currentTimeMillis();
+        long llmMs = 0;
         try {
+            TokenCapture.clear();                      // 防止读到同一线程上一次请求残留的用量
             String answer = model.chat(prompt);
-            long latency = System.currentTimeMillis() - t0;
+            llmMs = System.currentTimeMillis() - tLlm;
+            long[] usage = TokenCapture.take();
             // ⑤ 引用校验：越界的 [n] 是编造的引用
             AskResult.Evidence ev = verifyCitations(answer, sources.size(), top1Sim, kwHit);
-            return new AskResult(question, answer, sources, false, "", latency, false, ev);
+            return new AskResult(question, answer, sources, false, "",
+                    System.currentTimeMillis() - t0, false, ev,
+                    retrievalMs, llmMs, usage[0], usage[1]);
         } catch (Exception e) {
+            llmMs = System.currentTimeMillis() - tLlm;
             // 降级：LLM 不可用时返回检索原文，用户至少能看到规则内容
             String fallback = docs.stream()
                     .map(d -> "【" + d.getTitle() + "】" + abbreviate(d.getContent(), 200))
                     .collect(Collectors.joining("\n\n"));
-            long latency = System.currentTimeMillis() - t0;
             return new AskResult(question, "（AI 暂不可用，以下为相关规则原文）\n" + fallback,
-                    sources, true, "LLM 调用失败: " + e.getMessage(), latency, false,
-                    new AskResult.Evidence(top1Sim, kwHit, true, List.of(), List.of(), false));
+                    sources, true, "LLM 调用失败: " + e.getMessage(), System.currentTimeMillis() - t0, false,
+                    new AskResult.Evidence(top1Sim, kwHit, true, List.of(), List.of(), false),
+                    retrievalMs, llmMs, 0, 0);
         }
     }
 
-    private AskResult insufficient(String question, long t0, double top1Sim, boolean kwHit, String reason) {
+    private AskResult insufficient(String question, long t0, double top1Sim, boolean kwHit, String reason,
+                                   long retrievalMs) {
         return new AskResult(question, "未找到相关信息，请换个说法或联系人工客服。",
                 List.of(), true, reason, System.currentTimeMillis() - t0, false,
-                new AskResult.Evidence(top1Sim, kwHit, false, List.of(), List.of(), false));
+                new AskResult.Evidence(top1Sim, kwHit, false, List.of(), List.of(), false),
+                retrievalMs, 0, 0, 0);
     }
 
     /** 引用校验：提取回答中的 [n]，越界（n > source 数 或 n < 1）的记为 invalid */
@@ -153,6 +183,37 @@ public class AskService {
         boolean valid = !citations.isEmpty() && invalid.isEmpty();
         return new AskResult.Evidence(top1Sim, kwHit, true,
                 List.copyOf(new LinkedHashSet<>(citations)), List.copyOf(new LinkedHashSet<>(invalid)), valid);
+    }
+
+    /**
+     * 单次调用的 token 用量捕获。Listener 的回调里没有"当前属于哪个请求"的上下文；
+     * model.chat() 是同步调用、回调在同一线程里完成，所以按线程暂存，chat() 返回后取走。
+     */
+    static final class TokenCapture implements ChatModelListener {
+        private static final ThreadLocal<long[]> LAST = new ThreadLocal<>();   // [input, output]
+
+        static void clear() { LAST.remove(); }
+
+        /** 取走并清空；没拿到用量时返回 {0, 0}，不返回 null */
+        static long[] take() {
+            long[] v = LAST.get();
+            LAST.remove();
+            return v == null ? new long[]{0, 0} : v;
+        }
+
+        @Override
+        public void onResponse(ChatModelResponseContext ctx) {
+            try {
+                TokenUsage usage = ctx.chatResponse().metadata().tokenUsage();
+                if (usage != null) {
+                    LAST.set(new long[]{orZero(usage.inputTokenCount()), orZero(usage.outputTokenCount())});
+                }
+            } catch (Exception ignored) {
+                // 模型未返回 usage 时不影响主流程
+            }
+        }
+
+        private static long orZero(Integer n) { return n == null ? 0 : n; }
     }
 
     private String buildContext(List<KbDocument> docs) {

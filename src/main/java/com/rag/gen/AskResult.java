@@ -11,8 +11,18 @@ public record AskResult(
         String degradationReason,   // 降级原因（degraded=true 时有值）
         long latencyMs,
         boolean cacheHit,           // true = 本次响应来自 Redis 缓存（观测缓存效果用）
-        Evidence evidence           // 证据门控 + 引用校验结果（可解释"为什么信/为什么不答"）
+        Evidence evidence,          // 证据门控 + 引用校验结果（可解释"为什么信/为什么不答"）
+        long retrievalMs,           // 检索耗时（双路召回 + 融合）；没走到检索（缓存命中/整体异常）为 0
+        long llmMs,                 // LLM 生成耗时；没调模型（证据不足/缓存命中）为 0
+        long inputTokens,           // LLM 输入 token；没调模型为 0
+        long outputTokens           // LLM 输出 token；没调模型为 0
 ) {
+    /** 不带分段计量的构造器：证据不足、整体异常、降级等没调模型或没计量的路径用 */
+    public AskResult(String question, String answer, List<SourceRef> sources, boolean degraded,
+                     String degradationReason, long latencyMs, boolean cacheHit, Evidence evidence) {
+        this(question, answer, sources, degraded, degradationReason, latencyMs, cacheHit, evidence, 0, 0, 0, 0);
+    }
+
     public record SourceRef(String docId, String title) {}
 
     /**

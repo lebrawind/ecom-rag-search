@@ -23,17 +23,24 @@ public class SearchController {
         this.cache = cache;
     }
 
-    /** 混合检索：GET /search?q=跨店满减&mode=HYBRID&topK=5（带结果缓存） */
+    /**
+     * 混合检索：GET /search?q=跨店满减&mode=HYBRID&topK=5（带结果缓存）
+     * 可选 category / docType：只在该业务线的文档里召回（前置过滤）；不过滤时缓存键与之前完全一致
+     */
     @GetMapping("/search")
     public List<SearchHit> search(@RequestParam String q,
                                   @RequestParam(defaultValue = "HYBRID") String mode,
-                                  @RequestParam(defaultValue = "5") int topK) throws Exception {
-        String key = "search:" + q + ":" + mode + ":" + topK;
+                                  @RequestParam(defaultValue = "5") int topK,
+                                  @RequestParam(required = false) String category,
+                                  @RequestParam(required = false) String docType) throws Exception {
+        SearchService.Filter filter = SearchService.Filter.of(docType, category);
+        // 缓存键必须包含过滤条件：带不带过滤、过滤什么，答案都不一样
+        String key = "search:" + q + ":" + mode + ":" + topK + filter.cacheSuffix();
         List<SearchHit> cached = cache.load(key, new TypeReference<List<SearchHit>>() {});
         if (cached != null) {
             return cached;
         }
-        List<SearchHit> hits = searchService.search(q, topK, SearchService.Mode.valueOf(mode));
+        List<SearchHit> hits = searchService.search(q, topK, SearchService.Mode.valueOf(mode), filter);
         // 空结果 60s（防穿透），正常 300s+随机（防雪崩）
         long ttl = hits.isEmpty() ? 60 : 300 + ThreadLocalRandom.current().nextInt(0, 60);
         cache.store(key, hits, Duration.ofSeconds(ttl));

@@ -7,6 +7,7 @@ import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
 import org.apache.ibatis.annotations.Update;
 
+import java.util.Collection;
 import java.util.List;
 
 /** 知识文档表的 MyBatis Mapper：注解 SQL，不引 XML */
@@ -21,6 +22,15 @@ public interface KbDocumentMapper {
 
     @Select("SELECT * FROM kb_document WHERE id = #{id}")
     KbDocument findById(@Param("id") String id);
+
+    /** 批量按 id 查：融合候选的新鲜度检查用——一次查询代替 N 次 findById（分段计时暴露的 N+1） */
+    @Select("""
+        <script>
+        SELECT * FROM kb_document WHERE id IN
+        <foreach collection='ids' item='i' open='(' separator=',' close=')'>#{i}</foreach>
+        </script>
+        """)
+    List<KbDocument> findByIds(@Param("ids") Collection<String> ids);
 
     @Select("SELECT * FROM kb_document WHERE status = 'ACTIVE' ORDER BY id")
     List<KbDocument> findActive();

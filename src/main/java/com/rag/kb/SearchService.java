@@ -148,7 +148,7 @@ public class SearchService {
                 ids.add(e.getKey());
                 sims.put(e.getKey(), e.getValue());
             }
-            return build(ids, sims, null, null, sims, topK, fl);
+            return build(ids, sims, null, null, sims, topK, fl, Map.of());
         }
         if (mode == Mode.KEYWORD) {
             List<String> ids = new ArrayList<>();
@@ -157,7 +157,7 @@ public class SearchService {
                 ids.add(h.docId());
                 scores.put(h.docId(), h.score());
             }
-            return build(ids, scores, null, null, Map.of(), topK, fl);
+            return build(ids, scores, null, null, Map.of(), topK, fl, Map.of());
         }
 
         // ③ 混合：向量路先过阈值，再做加权 RRF
@@ -191,29 +191,34 @@ public class SearchService {
         }
 
         // ⑤ 新鲜度微调：7 天内更新加分（量级远小于 RRF，只在同分时起作用）
-        //    "7 天内"相对谁算？线上是现在；评测传固定的 refTime，否则结果会随运行日期漂移
-        if (f.freshBoost() > 0) {
+        //    "7 天内"相对谁算？线上是现在；评测传固定的 refTime，否则结果会随运行日期漂移。
+        //    所有融合候选一次批量查回——分段计时曾暴露这里对每个候选各查一次库（N+1），占了检索段的大头
+        Map<String, KbDocument> fetched = new HashMap<>();
+        if (f.freshBoost() > 0 && !fused.isEmpty()) {
             LocalDateTime now = refTime != null ? refTime : LocalDateTime.now();
-            for (String id : fused.keySet()) {
-                KbDocument d = mapper.findById(id);
-                if (d == null) continue;
-                if (Duration.between(d.getUpdateTime(), now).toDays() < 7) fused.merge(id, f.freshBoost(), Double::sum);
+            for (KbDocument d : mapper.findByIds(fused.keySet())) {
+                fetched.put(d.getId(), d);
+                if (Duration.between(d.getUpdateTime(), now).toDays() < 7) {
+                    fused.merge(d.getId(), f.freshBoost(), Double::sum);
+                }
             }
         }
 
         List<String> ids = new ArrayList<>(fused.keySet());
         ids.sort((a, b) -> Double.compare(fused.get(b), fused.get(a)));
-        return build(ids, fused, vecRank, kwRank, vecSims, topK, fl);
+        return build(ids, fused, vecRank, kwRank, vecSims, topK, fl, fetched);
     }
 
     /** 组装 SearchHit 列表：按给定顺序取前 topK 条，补全文档元数据 */
     private List<SearchHit> build(List<String> orderedIds, Map<String, Double> scores,
                                   Map<String, Integer> vecRank, Map<String, Integer> kwRank,
-                                  Map<String, Double> vecSims, int topK, Filter filter) {
+                                  Map<String, Double> vecSims, int topK, Filter filter,
+                                  Map<String, KbDocument> fetched) {
         List<SearchHit> out = new ArrayList<>();
         for (String id : orderedIds) {
             if (out.size() >= topK) break;
-            KbDocument d = mapper.findById(id);
+            KbDocument d = fetched.get(id);
+            if (d == null) d = mapper.findById(id);   // 单路模式没做批量预取，逐条查
             if (d == null) continue;
             // 元数据已改、索引还没同步过来的文档不能外泄：以 MySQL 为准再核一次
             if (!filter.isEmpty() && !filter.matches(d.getDocType(), d.getCategory())) continue;

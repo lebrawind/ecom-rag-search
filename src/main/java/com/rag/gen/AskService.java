@@ -66,6 +66,8 @@ public class AskService {
                 .modelName("deepseek-chat")
                 .temperature(0.3)
                 .timeout(LLM_TIMEOUT)
+                .maxRetries(0)             // 硬上限：框架默认还会内部重试，实测把 10s 超时拖成过 33.9s 的长尾；
+                                           // 知识问答有缓存 + 降级兜底，超时就走"返回规则原文"，不悄悄重试
                 .listeners(List.of(new TokenCapture()))   // 单次调用的 token 计量
                 .build();
     }

@@ -49,23 +49,30 @@ public class KbChangeConsumer implements RocketMQListener<String> {
                 return;
             }
 
-            // ② 按事件类型处理
-            if (KbChangeEvent.EVENT_DELETE.equals(event.event())) {
-                embeddingService.removeSingle(event.docId());
-                esIndex.removeSingle(event.docId());
-                log.info("[MQ] 已删除: {}", event.docId());
-            } else {
-                KbDocument doc = docMapper.findById(event.docId());
-                if (doc == null) {
-                    log.warn("[MQ] 文档不存在: {}", event.docId());
-                    return;
+            try {
+                // ② 按事件类型处理（全部覆盖式幂等：重嵌/重写索引/删除/清缓存，重做无害）
+                if (KbChangeEvent.EVENT_DELETE.equals(event.event())) {
+                    embeddingService.removeSingle(event.docId());
+                    esIndex.removeSingle(event.docId());
+                    log.info("[MQ] 已删除: {}", event.docId());
+                } else {
+                    KbDocument doc = docMapper.findById(event.docId());
+                    if (doc == null) {
+                        log.warn("[MQ] 文档不存在: {}", event.docId());
+                        return;
+                    }
+                    embeddingService.indexSingle(doc);
+                    esIndex.indexSingle(doc);
+                    log.info("[MQ] 已增量更新: {}", event.docId());
                 }
-                embeddingService.indexSingle(doc);
-                esIndex.indexSingle(doc);
-                log.info("[MQ] 已增量更新: {}", event.docId());
+                // ③ 知识已变更 → 清空查询缓存（否则旧答案还会被缓存 5 分钟）
+                cacheService.clearAll();
+            } catch (Exception e) {
+                // 补偿：处理失败就删掉幂等日志再抛出——否则日志已占位，
+                // MQ 重投会被上面的幂等检查跳过，这次变更就永久丢了
+                jdbc.update("DELETE FROM mq_consume_log WHERE message_key=?", key);
+                throw e;
             }
-            // ③ 知识已变更 → 清空查询缓存（否则旧答案还会被缓存 5 分钟）
-            cacheService.clearAll();
         } catch (Exception e) {
             log.error("[MQ] 消费失败", e);
             throw new RuntimeException("消费失败，触发 MQ 重试", e);   // 抛出 → MQ 稍后重投

@@ -134,6 +134,7 @@ mvn spring-boot:run   # 端口 8081
 | 接口 | 用途 |
 |---|---|
 | `GET /kb/stats` | 知识库概况（100 条：60 规则 + 40 商品） |
+| 浏览器打开 `http://localhost:8081/` | **对话式前端演示页**：聊天气泡展示回答与 [n] 引用（可点击定位来源）、状态徽标（正常/缓存命中/门控拒答/降级）、分段耗时与 token、证据门控数值；支持 category/docType 前置过滤与预设问题（含拒答与注入演示） |
 | `GET /search?q=跨店满减&topK=5` | 混合检索（结果带 vectorRank / keywordRank / vectorSim）；可选 `&category=价保` / `&docType=PROMO_RULE` 前置过滤，`&mode=VECTOR\|KEYWORD` 看单路 |
 | `GET /ask?q=跨店满减能和店铺券一起用吗` | RAG 问答（带引用、sources、degraded、evidence 门控结果、分段耗时与 token）；同样支持 `category` / `docType` 过滤 |
 | `POST /kb/update`（JSON body） | 新增/修改知识 → MQ → 秒级生效 |
@@ -158,6 +159,7 @@ src/main/java/com/rag/
 ├── eval/      # 40 题消融评测（8 档累积叠加，HitRate@5 / MRR，每档贡献可归因）
 └── web/       # 搜索/问答/知识管理/评测控制器
 src/main/resources/es/ecom_ext.dic   # IK 电商扩展词典（77 词）
+src/main/resources/static/index.html # 对话式前端演示页（原生 HTML/JS，无构建工具）
 src/test/java/com/rag/               # 15 条单测：过滤规则、向量路过滤（真实加载 BGE）、AskResult 缓存往返
 ```
 

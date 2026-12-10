@@ -92,14 +92,6 @@ public class SearchService {
         this.mapper = mapper;
     }
 
-    public List<SearchHit> search(String query, int topK) throws Exception {
-        return search(query, topK, Mode.HYBRID, DEFAULT_MSM, DEFAULT, Filter.NONE);
-    }
-
-    public List<SearchHit> search(String query, int topK, Mode mode) throws Exception {
-        return search(query, topK, mode, DEFAULT_MSM, DEFAULT, Filter.NONE);
-    }
-
     /** 带元数据前置过滤的检索（默认混合模式）：只在该业务线/类型的文档里召回 */
     public List<SearchHit> search(String query, int topK, Filter filter) throws Exception {
         return search(query, topK, Mode.HYBRID, DEFAULT_MSM, DEFAULT, filter);
@@ -108,15 +100,6 @@ public class SearchService {
     /** 带元数据前置过滤的检索：只在该业务线/类型的文档里召回 */
     public List<SearchHit> search(String query, int topK, Mode mode, Filter filter) throws Exception {
         return search(query, topK, mode, DEFAULT_MSM, DEFAULT, filter);
-    }
-
-    public List<SearchHit> search(String query, int topK, Mode mode, String minShouldMatch) throws Exception {
-        return search(query, topK, mode, minShouldMatch, DEFAULT, Filter.NONE);
-    }
-
-    /** 完整可配置版本：评测消融用（不带过滤，消融基线与之前逐档可比） */
-    public List<SearchHit> search(String query, int topK, Mode mode, String minShouldMatch, Fusion f) throws Exception {
-        return search(query, topK, mode, minShouldMatch, f, Filter.NONE);
     }
 
     /** 完整可配置 + 元数据前置过滤（新鲜度按运行当天的真实时间算——线上路径） */

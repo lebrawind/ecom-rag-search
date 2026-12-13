@@ -28,6 +28,6 @@ public class RecallEvalController {
         LocalDateTime t = refTime != null ? refTime : RecallEvalService.EVAL_REF_TIME;
         String report = service.run(t);
         Files.writeString(Path.of("eval-recall.md"), report);
-        return "检索评测完成（新鲜度基准时间 " + t + "），报告已写入 eval-recall.md";
+        return report;   // 接口返回报告本体——消费方直接拿到数据，而不是“去文件里找”的提示
     }
 }

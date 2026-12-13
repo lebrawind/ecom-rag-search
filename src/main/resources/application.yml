@@ -40,5 +40,7 @@ deepseek:
   base-url: https://api.deepseek.com/v1
 
 logging:
+  pattern:
+    level: "%5p [${spring.application.name:},%X{traceId:-}]"
   level:
     com.rag: INFO

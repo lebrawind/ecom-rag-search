@@ -140,7 +140,7 @@ mvn spring-boot:run   # 端口 8081
 | `POST /kb/update`（JSON body） | 新增/修改知识 → MQ → 秒级生效 |
 | `POST /kb/offline/{id}` | 下架知识 → 移出索引与向量表 |
 | `GET /cache/stats` · `POST /cache/clear` | 缓存命中统计 / 手动清空 |
-| `GET /eval/recall` | 40 题消融评测（8 档累积叠加 + 排除新鲜度干扰的对照表，生成 eval-recall.md）；可选 `&refTime=` 换新鲜度基准时间 |
+| `GET /eval/recall` | 40 题消融评测（8 档累积叠加 + 排除新鲜度干扰的对照表，生成 eval-recall.md，**接口直接返回报告本体**）；可选 `&refTime=` 换新鲜度基准时间 |
 
 > 注意：Git Bash 终端发中文 JSON body 会因 GBK 编码报 400。用 `python -c` 写 UTF-8 文件后 `curl -d @file.json` 发送。
 

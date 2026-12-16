@@ -1,5 +1,6 @@
 package com.rag.gen;
 
+import com.rag.cache.CacheKeys;
 import com.rag.cache.QueryCacheService;
 import com.rag.kb.KbDocument;
 import com.rag.kb.KbDocumentMapper;
@@ -47,6 +48,14 @@ public class AskService {
     private static final double EVIDENCE_MIN_SIM = 0.50;
     private static final Pattern CITATION = Pattern.compile("\\[(\\d+)\\]");
 
+    /** 提示词指令前缀（buildPrompt 的指令部分，单一事实来源）——模板本体进版本指纹，改一个字缓存键全变 */
+    private static final String PROMPT_INSTRUCTIONS =
+            "你是电商平台的知识助手。根据以下参考资料回答用户问题。\n"
+          + "如果资料不足以回答，请明确说明。\n"
+          + "回答中引用资料时使用 [编号] 标注来源，编号只能是 1 到 ";
+    /** 版本指纹 = 模型名 + 指令模板的内容哈希：提示词/模型一改，旧缓存自动失效 */
+    private static final String VERSION_FP = CacheKeys.versionFingerprint("deepseek-chat", PROMPT_INSTRUCTIONS);
+
     private final SearchService searchService;
     private final KbDocumentMapper mapper;
     private final ChatModel model;
@@ -82,7 +91,10 @@ public class AskService {
      */
     public AskResult ask(String question, SearchService.Filter filter) {
         SearchService.Filter fl = filter == null ? SearchService.Filter.NONE : filter;
-        String key = "ask:" + question + fl.cacheSuffix();
+        // 缓存键三件套：版本指纹（提示词/模型一改自动失效）+ 归一化哈希（措辞噪声不 miss）+ 过滤后缀（业务边界进键）
+        // 原查询在 value（AskResult.question）里可追溯；语义级缓存刻意不做——错配答案比 miss 危险（见 CacheKeys 类注释）
+        String key = "ask:" + VERSION_FP + ":"
+                + CacheKeys.sha256(CacheKeys.normalize(question), 16) + fl.cacheSuffix();
 
         // ① 先查缓存：命中直接返回（cacheHit=true，供压测观测）
         AskResult cached = cache.load(key, new TypeReference<AskResult>() {});
@@ -229,9 +241,7 @@ public class AskService {
     }
 
     private String buildPrompt(String question, String context, int sourceCount) {
-        return "你是电商平台的知识助手。根据以下参考资料回答用户问题。\n"
-             + "如果资料不足以回答，请明确说明。\n"
-             + "回答中引用资料时使用 [编号] 标注来源，编号只能是 1 到 " + sourceCount + "。\n\n"
+        return PROMPT_INSTRUCTIONS + sourceCount + "。\n\n"
              + "参考资料：\n" + context + "\n\n"
              + "用户问题：" + question;
     }

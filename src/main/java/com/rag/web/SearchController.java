@@ -1,6 +1,7 @@
 package com.rag.web;
 
 import com.fasterxml.jackson.core.type.TypeReference;
+import com.rag.cache.CacheKeys;
 import com.rag.cache.QueryCacheService;
 import com.rag.kb.SearchHit;
 import com.rag.kb.SearchService;
@@ -34,8 +35,10 @@ public class SearchController {
                                   @RequestParam(required = false) String category,
                                   @RequestParam(required = false) String docType) throws Exception {
         SearchService.Filter filter = SearchService.Filter.of(docType, category);
-        // 缓存键必须包含过滤条件：带不带过滤、过滤什么，答案都不一样
-        String key = "search:" + q + ":" + mode + ":" + topK + filter.cacheSuffix();
+        // 缓存键必须包含过滤条件：带不带过滤、过滤什么，答案都不一样。
+        // 归一化哈希：措辞噪声不 miss、长问题定长键；检索不依赖提示词/模型，无需版本指纹（知识变更走 clearAll）
+        String key = "search:" + CacheKeys.sha256(CacheKeys.normalize(q), 16)
+                + ":" + mode + ":" + topK + filter.cacheSuffix();
         List<SearchHit> cached = cache.load(key, new TypeReference<List<SearchHit>>() {});
         if (cached != null) {
             return cached;

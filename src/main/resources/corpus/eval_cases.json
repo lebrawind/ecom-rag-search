@@ -5,7 +5,8 @@
   "expectedAny": [
    "R103"
   ],
-  "category": "规则-叠加"
+  "category": "规则-叠加",
+  "qtype": "MIXED"
  },
  {
   "id": 2,
@@ -14,7 +15,8 @@
    "R102",
    "R150"
   ],
-  "category": "规则-叠加"
+  "category": "规则-叠加",
+  "qtype": "SEMANTIC"
  },
  {
   "id": 3,
@@ -22,7 +24,8 @@
   "expectedAny": [
    "R104"
   ],
-  "category": "规则-退款"
+  "category": "规则-退款",
+  "qtype": "MIXED"
  },
  {
   "id": 4,
@@ -30,7 +33,8 @@
   "expectedAny": [
    "R106"
   ],
-  "category": "规则-叠加"
+  "category": "规则-叠加",
+  "qtype": "TERM"
  },
  {
   "id": 5,
@@ -38,7 +42,8 @@
   "expectedAny": [
    "R107"
   ],
-  "category": "规则-优惠券"
+  "category": "规则-优惠券",
+  "qtype": "TERM"
  },
  {
   "id": 6,
@@ -46,7 +51,8 @@
   "expectedAny": [
    "R108"
   ],
-  "category": "规则-优惠券"
+  "category": "规则-优惠券",
+  "qtype": "MIXED"
  },
  {
   "id": 7,
@@ -55,7 +61,8 @@
    "R110",
    "R118"
   ],
-  "category": "规则-退款"
+  "category": "规则-退款",
+  "qtype": "TERM"
  },
  {
   "id": 8,
@@ -63,7 +70,8 @@
   "expectedAny": [
    "R113"
   ],
-  "category": "规则-优惠券"
+  "category": "规则-优惠券",
+  "qtype": "TERM"
  },
  {
   "id": 9,
@@ -71,7 +79,8 @@
   "expectedAny": [
    "R115"
   ],
-  "category": "规则-叠加"
+  "category": "规则-叠加",
+  "qtype": "TERM"
  },
  {
   "id": 10,
@@ -79,7 +88,8 @@
   "expectedAny": [
    "R116"
   ],
-  "category": "规则-优惠券"
+  "category": "规则-优惠券",
+  "qtype": "TERM"
  },
  {
   "id": 11,
@@ -87,7 +97,8 @@
   "expectedAny": [
    "R120"
   ],
-  "category": "规则-预售"
+  "category": "规则-预售",
+  "qtype": "TERM"
  },
  {
   "id": 12,
@@ -95,7 +106,8 @@
   "expectedAny": [
    "R121"
   ],
-  "category": "规则-预售"
+  "category": "规则-预售",
+  "qtype": "TERM"
  },
  {
   "id": 13,
@@ -103,7 +115,8 @@
   "expectedAny": [
    "R123"
   ],
-  "category": "规则-预售"
+  "category": "规则-预售",
+  "qtype": "TERM"
  },
  {
   "id": 14,
@@ -111,7 +124,8 @@
   "expectedAny": [
    "R124"
   ],
-  "category": "规则-预售"
+  "category": "规则-预售",
+  "qtype": "TERM"
  },
  {
   "id": 15,
@@ -119,7 +133,8 @@
   "expectedAny": [
    "R125"
   ],
-  "category": "规则-价保"
+  "category": "规则-价保",
+  "qtype": "TERM"
  },
  {
   "id": 16,
@@ -127,7 +142,8 @@
   "expectedAny": [
    "R126"
   ],
-  "category": "规则-价保"
+  "category": "规则-价保",
+  "qtype": "TERM"
  },
  {
   "id": 17,
@@ -135,7 +151,8 @@
   "expectedAny": [
    "R127"
   ],
-  "category": "规则-价保"
+  "category": "规则-价保",
+  "qtype": "TERM"
  },
  {
   "id": 18,
@@ -143,7 +160,8 @@
   "expectedAny": [
    "R130"
   ],
-  "category": "规则-价保"
+  "category": "规则-价保",
+  "qtype": "TERM"
  },
  {
   "id": 19,
@@ -151,7 +169,8 @@
   "expectedAny": [
    "R131"
   ],
-  "category": "规则-运费"
+  "category": "规则-运费",
+  "qtype": "MIXED"
  },
  {
   "id": 20,
@@ -159,7 +178,8 @@
   "expectedAny": [
    "R132"
   ],
-  "category": "规则-运费险"
+  "category": "规则-运费险",
+  "qtype": "TERM"
  },
  {
   "id": 21,
@@ -167,7 +187,8 @@
   "expectedAny": [
    "R135"
   ],
-  "category": "规则-运费"
+  "category": "规则-运费",
+  "qtype": "TERM"
  },
  {
   "id": 22,
@@ -175,7 +196,8 @@
   "expectedAny": [
    "R134"
   ],
-  "category": "规则-运费"
+  "category": "规则-运费",
+  "qtype": "MIXED"
  },
  {
   "id": 23,
@@ -183,7 +205,8 @@
   "expectedAny": [
    "R138"
   ],
-  "category": "规则-会员"
+  "category": "规则-会员",
+  "qtype": "TERM"
  },
  {
   "id": 24,
@@ -191,7 +214,8 @@
   "expectedAny": [
    "R139"
   ],
-  "category": "规则-会员"
+  "category": "规则-会员",
+  "qtype": "TERM"
  },
  {
   "id": 25,
@@ -199,7 +223,8 @@
   "expectedAny": [
    "R140"
   ],
-  "category": "规则-会员"
+  "category": "规则-会员",
+  "qtype": "TERM"
  },
  {
   "id": 26,
@@ -207,7 +232,8 @@
   "expectedAny": [
    "R143"
   ],
-  "category": "规则-退换货"
+  "category": "规则-退换货",
+  "qtype": "TERM"
  },
  {
   "id": 27,
@@ -215,7 +241,8 @@
   "expectedAny": [
    "R144"
   ],
-  "category": "规则-退换货"
+  "category": "规则-退换货",
+  "qtype": "MIXED"
  },
  {
   "id": 28,
@@ -223,7 +250,8 @@
   "expectedAny": [
    "R145"
   ],
-  "category": "规则-退换货"
+  "category": "规则-退换货",
+  "qtype": "TERM"
  },
  {
   "id": 29,
@@ -231,7 +259,8 @@
   "expectedAny": [
    "R149"
   ],
-  "category": "规则-红包"
+  "category": "规则-红包",
+  "qtype": "TERM"
  },
  {
   "id": 30,
@@ -239,7 +268,8 @@
   "expectedAny": [
    "R155"
   ],
-  "category": "规则-大促"
+  "category": "规则-大促",
+  "qtype": "TERM"
  },
  {
   "id": 31,
@@ -247,7 +277,8 @@
   "expectedAny": [
    "R156"
   ],
-  "category": "规则-大促"
+  "category": "规则-大促",
+  "qtype": "MIXED"
  },
  {
   "id": 32,
@@ -256,7 +287,8 @@
    "R159",
    "R127"
   ],
-  "category": "规则-大促"
+  "category": "规则-大促",
+  "qtype": "TERM"
  },
  {
   "id": 33,
@@ -264,7 +296,8 @@
   "expectedAny": [
    "P201"
   ],
-  "category": "商品-物流"
+  "category": "商品-物流",
+  "qtype": "TERM"
  },
  {
   "id": 34,
@@ -272,7 +305,8 @@
   "expectedAny": [
    "P203"
   ],
-  "category": "商品-物流"
+  "category": "商品-物流",
+  "qtype": "MIXED"
  },
  {
   "id": 35,
@@ -280,7 +314,8 @@
   "expectedAny": [
    "P206"
   ],
-  "category": "商品-售后"
+  "category": "商品-售后",
+  "qtype": "TERM"
  },
  {
   "id": 36,
@@ -288,7 +323,8 @@
   "expectedAny": [
    "P207"
   ],
-  "category": "商品-物流"
+  "category": "商品-物流",
+  "qtype": "TERM"
  },
  {
   "id": 37,
@@ -296,7 +332,8 @@
   "expectedAny": [
    "P212"
   ],
-  "category": "商品-售后"
+  "category": "商品-售后",
+  "qtype": "TERM"
  },
  {
   "id": 38,
@@ -304,7 +341,8 @@
   "expectedAny": [
    "P224"
   ],
-  "category": "商品-物流"
+  "category": "商品-物流",
+  "qtype": "TERM"
  },
  {
   "id": 39,
@@ -312,12 +350,14 @@
   "expectedAny": [
    "P234"
   ],
-  "category": "商品-规格"
+  "category": "商品-规格",
+  "qtype": "MIXED"
  },
  {
   "id": 40,
   "query": "银耳羹怎么泡",
   "expectedAny": [],
-  "category": "负例-已下架"
+  "category": "负例-已下架",
+  "qtype": "NEGATIVE"
  }
 ]

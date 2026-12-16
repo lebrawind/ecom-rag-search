@@ -18,7 +18,8 @@ CREATE TABLE IF NOT EXISTS kb_eval_case (
     id            INT          NOT NULL PRIMARY KEY,
     query_text    VARCHAR(255) NOT NULL,
     expected_any  VARCHAR(255) NOT NULL,                   -- JSON 数组：命中任一即算对；空数组 = 应无结果
-    category      VARCHAR(40)  NOT NULL
+    category      VARCHAR(40)  NOT NULL,                   -- 业务主题
+    qtype         VARCHAR(16)  NULL                        -- 查询类型分层：TERM 术语型 / SEMANTIC 语义型 / MIXED 混合 / NEGATIVE 负例（人工标注，随 eval_cases.json 版本化）
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
 
 -- MQ 消费幂等表（B3 用）：message_key 唯一，重复消息直接丢弃

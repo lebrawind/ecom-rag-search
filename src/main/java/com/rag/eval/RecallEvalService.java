@@ -63,8 +63,8 @@ public class RecallEvalService {
                     SearchService.DEFAULT)
     );
 
-    /** 一次完整评测的结果：各档命中数、各档 MRR、逐题命中 */
-    private record Eval(int[] hits, double[] mrr, boolean[][] hit) {}
+    /** 一次完整评测的结果：各档命中数、各档 MRR、逐题命中、逐题 MRR（分层报告用） */
+    private record Eval(int[] hits, double[] mrr, boolean[][] hit, double[][] mrrCase) {}
 
     private final SearchService searchService;
     private final KbDocumentMapper mapper;
@@ -126,6 +126,44 @@ public class RecallEvalService {
               .append(" | ").append(vsMain).append(" |\n");
         }
 
+        // 分层报告：按查询类型（qtype）分组——量化"每路各自的优势面"，支撑留/降/砍的决策
+        sb.append("\n## 分层报告（按查询类型）\n\n");
+        sb.append("> 分类标准：**TERM**=查询核心概念与文档术语重叠（关键词路有词面抓手）；**SEMANTIC**=口语概括改述，主要依赖向量匹配；**MIXED**=专名抓手与改述并存；**NEGATIVE**=负例（期望不召回已下架文档）。人工逐条标注，随评测集版本化（corpus/eval_cases.json）。\n");
+        sb.append("> **注意：这是评测集自身的分布（TERM 29 / MIXED 9 / SEMANTIC 1），不代表线上真实业务分布**——线上各类型占比需要真实查询日志（演进项）。\n\n");
+        List<String> qtypes = cases.stream().map(c -> c.getQtype() == null ? "未标注" : c.getQtype())
+                .distinct().toList();
+        sb.append("| 档位");
+        for (String t : qtypes) {
+            long n = cases.stream().filter(c -> t.equals(c.getQtype() == null ? "未标注" : c.getQtype())).count();
+            sb.append(" | ").append(t).append("（n=").append(n).append("）");
+        }
+        sb.append(" |\n|---");
+        for (int g = 0; g < qtypes.size(); g++) sb.append("---|");
+        sb.append("\n");
+        for (int v = 0; v < nv; v++) {
+            sb.append("| ").append(VARIANTS.get(v).name());
+            for (String t : qtypes) {
+                int n = 0, h = 0;
+                double m = 0;
+                for (int i = 0; i < nc; i++) {
+                    String t2 = cases.get(i).getQtype() == null ? "未标注" : cases.get(i).getQtype();
+                    if (!t.equals(t2)) continue;
+                    n++;
+                    if (main.hit()[v][i]) h++;
+                    m += main.mrrCase()[v][i];
+                }
+                if (t.equals("NEGATIVE")) {
+                    sb.append(" | ").append(h).append("/").append(n).append("（未召回下架=对）");
+                } else {
+                    sb.append(" | ").append(h).append("/").append(n)
+                      .append(String.format(" · MRR %.3f", n > 0 ? m / n : 0.0));
+                }
+            }
+            sb.append(" |\n");
+        }
+        sb.append("\n读法：看**同一档位在不同类型上的落差**——关键词单路在 TERM 组、向量单路在 SEMANTIC/MIXED 组，")
+          .append("分别量化两路各自的真实优势面；融合的价值 = 各组短板的互补程度。\n");
+
         sb.append("\n## 逐题明细\n\n| # | 问题 | ");
         for (Variant v : VARIANTS) sb.append(v.name()).append(" | ");
         sb.append("\n|---|---|");
@@ -142,6 +180,7 @@ public class RecallEvalService {
         sb.append("- 负例（#40「银耳羹怎么泡」）：不应召回已下架 P223，所有档位均通过。\n");
         sb.append("- 所有档位共享 IK 电商词典（索引层），词典贡献不在本表内单独剥离。\n");
         sb.append("- 评测集同时用于定参（VECTOR_MIN_SIM / msm / k），**无 holdout**，数字存在过拟合风险。\n");
+        sb.append("- 分层标注（qtype）回答\"关键词路在哪类查询上有真实优势\"——组内指标支撑留/降/砍的决策；评测集自身分布 ≠ 线上业务分布，线上占比需真实查询日志。\n");
         sb.append("- 新鲜度按固定的基准时间计算（上表 `").append(refTime).append("`，对照表 `")
           .append(quiet).append("`）；线上按真实时间算。\n");
         return sb.toString();
@@ -154,6 +193,7 @@ public class RecallEvalService {
         boolean[][] hit = new boolean[nv][nc];
         int[] hits = new int[nv];
         double[] mrr = new double[nv];
+        double[][] mrrCase = new double[nv][nc];
         for (int v = 0; v < nv; v++) {
             Variant var = VARIANTS.get(v);
             for (int i = 0; i < nc; i++) {
@@ -165,10 +205,14 @@ public class RecallEvalService {
                 boolean ok = negative ? !containsAny(h, OFFLINE_IDS) : containsAny(h, expected);
                 hit[v][i] = ok;
                 if (ok) hits[v]++;
-                if (!negative) mrr[v] += mrrOf(h, expected);
+                if (!negative) {
+                    double m = mrrOf(h, expected);
+                    mrr[v] += m;
+                    mrrCase[v][i] = m;
+                }
             }
         }
-        return new Eval(hits, mrr, hit);
+        return new Eval(hits, mrr, hit, mrrCase);
     }
 
     private static long countFresh(List<KbDocument> docs, LocalDateTime refTime) {

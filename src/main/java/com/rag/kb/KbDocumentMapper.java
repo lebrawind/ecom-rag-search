@@ -53,7 +53,7 @@ public interface KbDocumentMapper {
     @Select("SELECT COUNT(*) FROM kb_eval_case")
     long countEvalCases();
 
-    @Insert("INSERT IGNORE INTO kb_eval_case(id, query_text, expected_any, category) VALUES(#{id}, #{queryText}, #{expectedAny}, #{category})")
+    @Insert("INSERT IGNORE INTO kb_eval_case(id, query_text, expected_any, category, qtype) VALUES(#{id}, #{queryText}, #{expectedAny}, #{category}, #{qtype})")
     int insertEvalCase(EvalCase c);
 
     @Select("SELECT * FROM kb_eval_case ORDER BY id")

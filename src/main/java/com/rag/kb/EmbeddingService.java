@@ -10,6 +10,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * 向量路召回：进程内 BGE 模型 + 内存向量表。
@@ -68,6 +69,24 @@ public class EmbeddingService {
     public void removeSingle(String docId) {
         vectors.remove(docId);
         meta.remove(docId);
+    }
+
+    /**
+     * 退化模拟：给全部文档向量注入高斯噪声（σ=1 即噪声幅度与典型分量相当）——
+     * 演示"向量模型退化"场景下关键词路的保险价值：向量掉分、关键词不动、融合兜底。
+     * 评测/演示专用；调用方评测结束后须调 indexDocuments 全量重嵌恢复。
+     */
+    public int degradeVectors(double sigma) {
+        double scale = sigma / Math.sqrt(384);   // BgeSmallZh 384 维，单位向量的典型分量幅值 ≈ 1/√384
+        int n = 0;
+        for (var e : vectors.entrySet()) {
+            float[] v = e.getValue();
+            for (int i = 0; i < v.length; i++) {
+                v[i] += (float) (ThreadLocalRandom.current().nextGaussian() * scale);
+            }
+            n++;
+        }
+        return n;
     }
 
     private float[] embed(String text) {

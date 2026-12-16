@@ -40,27 +40,30 @@ public class RecallEvalService {
      */
     public static final LocalDateTime EVAL_REF_TIME = LocalDateTime.of(2026, 12, 2, 12, 0);
 
-    /** 一档评测配置 */
-    public record Variant(String name, SearchService.Mode mode, String minShouldMatch, SearchService.Fusion fusion) {}
+    /** 一档评测配置（degradeSigma>0 时：该档运行前给文档向量注入噪声、运行后全量重嵌恢复——退化模拟） */
+    public record Variant(String name, SearchService.Mode mode, String minShouldMatch,
+                          SearchService.Fusion fusion, double degradeSigma) {}
 
-    /** 消融档位（累积叠加） */
+    /** 消融档位（累积叠加；末档为向量退化出险演示） */
     public static final List<Variant> VARIANTS = List.of(
             new Variant("向量单路", SearchService.Mode.VECTOR, "50%",
-                    new SearchService.Fusion(20, 1.0, 0, 0, 0.0)),
+                    new SearchService.Fusion(20, 1.0, 0, 0, 0.0), 0.0),
             new Variant("关键词单路", SearchService.Mode.KEYWORD, "50%",
-                    new SearchService.Fusion(20, 1.0, 0, 0, 0.0)),
+                    new SearchService.Fusion(20, 1.0, 0, 0, 0.0), 0.0),
             new Variant("①B1原始(k60等权+新鲜0.03)", SearchService.Mode.HYBRID, "0%",
-                    SearchService.B1_ORIGINAL),
+                    SearchService.B1_ORIGINAL, 0.0),
             new Variant("②+msm50%", SearchService.Mode.HYBRID, "50%",
-                    SearchService.B1_ORIGINAL),
+                    SearchService.B1_ORIGINAL, 0.0),
             new Variant("③+新鲜度修正0.003", SearchService.Mode.HYBRID, "50%",
-                    new SearchService.Fusion(60, 1.0, 0.0, 0.003, 0.0)),
+                    new SearchService.Fusion(60, 1.0, 0.0, 0.003, 0.0), 0.0),
             new Variant("④+k20+kw×2", SearchService.Mode.HYBRID, "50%",
-                    new SearchService.Fusion(20, 2.0, 0.0, 0.003, 0.0)),
+                    new SearchService.Fusion(20, 2.0, 0.0, 0.003, 0.0), 0.0),
             new Variant("⑤+向量阈值0.45", SearchService.Mode.HYBRID, "50%",
-                    new SearchService.Fusion(20, 2.0, 0.0, 0.003, 0.45)),
+                    new SearchService.Fusion(20, 2.0, 0.0, 0.003, 0.45), 0.0),
             new Variant("⑥+冠军加成=生产", SearchService.Mode.HYBRID, "50%",
-                    SearchService.DEFAULT)
+                    SearchService.DEFAULT, 0.0),
+            new Variant("⑦向量退化σ=1（保险出险演示）", SearchService.Mode.VECTOR, "50%",
+                    new SearchService.Fusion(20, 1.0, 0, 0, 0.0), 1.0)
     );
 
     /** 一次完整评测的结果：各档命中数、各档 MRR、逐题命中、逐题 MRR（分层报告用） */
@@ -68,10 +71,13 @@ public class RecallEvalService {
 
     private final SearchService searchService;
     private final KbDocumentMapper mapper;
+    private final com.rag.kb.EmbeddingService embeddingService;
 
-    public RecallEvalService(SearchService searchService, KbDocumentMapper mapper) {
+    public RecallEvalService(SearchService searchService, KbDocumentMapper mapper,
+                             com.rag.kb.EmbeddingService embeddingService) {
         this.searchService = searchService;
         this.mapper = mapper;
+        this.embeddingService = embeddingService;
     }
 
     /** 默认用固定基准时间跑——结果可复现 */
@@ -97,7 +103,7 @@ public class RecallEvalService {
         Eval main = evaluate(cases, refTime);
         Eval ctrl = evaluate(cases, quiet);
 
-        StringBuilder sb = new StringBuilder("# 检索消融评测（40 题，HitRate@5 / MRR）\n\n");
+        StringBuilder sb = new StringBuilder("# 检索消融评测（").append(nc).append(" 题，HitRate@5 / MRR）\n\n");
         sb.append("> 新鲜度基准时间：`").append(refTime).append("`（固定值，保证可复现）——在架文档 ")
           .append(active.size()).append(" 条，其中该时刻前 7 天内更新的 ").append(fresh).append(" 条。\n");
         sb.append("> ①②③ 三档的结果取决于这个比例：换成没有任何文档落在 7 天内的日期，①B1 原始会变成 ")
@@ -196,20 +202,26 @@ public class RecallEvalService {
         double[][] mrrCase = new double[nv][nc];
         for (int v = 0; v < nv; v++) {
             Variant var = VARIANTS.get(v);
-            for (int i = 0; i < nc; i++) {
-                EvalCase c = cases.get(i);
-                Set<String> expected = expectedOf(c);
-                List<SearchHit> h = searchService.search(c.getQueryText(), K, var.mode(), var.minShouldMatch(),
-                        var.fusion(), SearchService.Filter.NONE, refTime);
-                boolean negative = expected.isEmpty();
-                boolean ok = negative ? !containsAny(h, OFFLINE_IDS) : containsAny(h, expected);
-                hit[v][i] = ok;
-                if (ok) hits[v]++;
-                if (!negative) {
-                    double m = mrrOf(h, expected);
-                    mrr[v] += m;
-                    mrrCase[v][i] = m;
+            boolean degraded = var.degradeSigma() > 0;
+            if (degraded) embeddingService.degradeVectors(var.degradeSigma());   // 出险演示：先退化再评测
+            try {
+                for (int i = 0; i < nc; i++) {
+                    EvalCase c = cases.get(i);
+                    Set<String> expected = expectedOf(c);
+                    List<SearchHit> h = searchService.search(c.getQueryText(), K, var.mode(), var.minShouldMatch(),
+                            var.fusion(), SearchService.Filter.NONE, refTime);
+                    boolean negative = expected.isEmpty();
+                    boolean ok = negative ? !containsAny(h, OFFLINE_IDS) : containsAny(h, expected);
+                    hit[v][i] = ok;
+                    if (ok) hits[v]++;
+                    if (!negative) {
+                        double m = mrrOf(h, expected);
+                        mrr[v] += m;
+                        mrrCase[v][i] = m;
+                    }
                 }
+            } finally {
+                if (degraded) embeddingService.indexDocuments(mapper.findActive());   // 全量重嵌恢复
             }
         }
         return new Eval(hits, mrr, hit, mrrCase);

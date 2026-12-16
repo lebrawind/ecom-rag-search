@@ -14,6 +14,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -252,4 +253,156 @@ public class RecallEvalService {
                 MAPPER.getTypeFactory().constructCollectionType(List.class, String.class));
         return new HashSet<>(ids);
     }
+
+    // ==================== ⑤ 自适应加权实验（holdout 纪律） ====================
+
+    private static final java.util.regex.Pattern ID_PATTERN = java.util.regex.Pattern.compile("[RP]\\d{3}");
+
+    /**
+     * ⑤ 自适应加权实验：holdout 纪律下的"按查询类型自适应 kw 权重"。
+     *
+     * 分割：TERM/MIXED 每 3 条留 1 条进 holdout（按 id 升序，确定性可复现）；
+     *      SEMANTIC(n=1)/NEGATIVE(n=1) 样本过小留在训练侧并在报告注明。
+     * 自适应信号（查询在线可得，不依赖人工标注 qtype）：
+     *   ① 编号模式 [RP]\\d+ → kw=5.0 且 msm=0%（编号例外——修复"两路全败"缺口的另一半）；
+     *   ② 关键词 top1 文档标题的 bigram 覆盖率 ≥ τ → kw=3.0（术语型特征：词面抓手强）；
+     *   ③ 否则 kw=1.0（语义型特征：让向量路主导）。
+     * 纪律：τ 只在训练集上扫（5 个档位），holdout 从未参与调参；holdout 上与 ⑥ 生产（kw=2 固定）对比。
+     */
+    public String runAdaptive() throws Exception {
+        List<EvalCase> all = mapper.findAllEvalCases();
+        all.sort(java.util.Comparator.comparingInt(EvalCase::getId));
+        List<EvalCase> holdout = new ArrayList<>();
+        List<EvalCase> train = new ArrayList<>();
+        Map<String, Integer> seen = new java.util.HashMap<>();
+        for (EvalCase c : all) {
+            String t = c.getQtype() == null ? "未标注" : c.getQtype();
+            if ("TERM".equals(t) || "MIXED".equals(t)) {
+                int k = seen.merge(t, 1, Integer::sum);
+                if (k % 3 == 0) { holdout.add(c); continue; }
+            }
+            train.add(c);
+        }
+        long trainTerm = train.stream().filter(c -> "TERM".equals(c.getQtype())).count();
+
+        double[] taus = {0.15, 0.25, 0.35, 0.45, 0.55};
+
+        // 训练集扫参：每档 τ 跑一遍训练侧，挑 HitRate@5 最高的 τ
+        double bestTau = taus[0]; int bestHits = -1;
+        StringBuilder sweep = new StringBuilder();
+        for (double tau : taus) {
+            double[] hm = adaptiveRun(train, tau, EVAL_REF_TIME);
+            sweep.append(String.format("| %.2f | %d/%d | %.3f |%n", tau, (int) hm[0], train.size(), hm[1] / train.size()));
+            if ((int) hm[0] > bestHits) { bestHits = (int) hm[0]; bestTau = tau; }
+        }
+
+        // holdout 验证：⑥ 生产（固定 kw=2）vs 自适应（最优 τ）——同一批留出案例
+        double[] base = holdoutRun(holdout, EVAL_REF_TIME, false, 0);
+        double[] adapt = holdoutRun(holdout, EVAL_REF_TIME, true, bestTau);
+
+        StringBuilder sb = new StringBuilder("# 自适应加权实验（⑤ holdout 纪律）\n\n");
+        sb.append("> 分割规则：TERM/MIXED 每 3 条留 1 条进 holdout（按 id 升序确定性规则）；SEMANTIC(n=1)/NEGATIVE(n=1) 留在训练侧。")
+          .append("训练 ").append(train.size()).append(" 条（TERM ").append(trainTerm).append("），holdout ").append(holdout.size()).append(" 条。\n");
+        sb.append("> 自适应信号（查询在线可得）：①编号模式 → kw=5.0 且 msm=0%；②关键词 top1 标题 bigram 覆盖率 ≥ τ → kw=3.0；③否则 kw=1.0。")
+          .append("**纪律：τ 只在训练集扫，holdout 未参与调参。**\n\n");
+        sb.append("### 训练集扫参（n=").append(train.size()).append("）\n\n| τ | HitRate@5 | MRR |\n|---|---|---|\n").append(sweep).append("\n");
+        sb.append("最优 τ=").append(bestTau).append("（训练 HitRate ").append(bestHits).append("/").append(train.size()).append("）\n\n");
+        sb.append("### Holdout 验证（n=").append(holdout.size()).append("）\n\n");
+        sb.append("| 配置 | HitRate@5 | MRR |\n|---|---|---|\n");
+        sb.append(String.format("| ⑥生产（kw=2 固定） | %d/%d | %.3f |%n", (int) base[0], holdout.size(), base[1] / holdout.size()));
+        sb.append(String.format("| 自适应（τ=%.2f） | %d/%d | %.3f |%n", bestTau, (int) adapt[0], holdout.size(), adapt[1] / holdout.size()));
+        sb.append("\n### Holdout 分组对比\n\n| 类型 | n | ⑥生产命中 | 自适应命中 |\n|---|---|---|---|\n");
+        for (String t : List.of("TERM", "MIXED")) {
+            List<EvalCase> g = holdout.stream().filter(c -> t.equals(c.getQtype())).toList();
+            int bn = 0, bh = 0, an = 0, ah = 0;
+            for (EvalCase c : g) {
+                Set<String> exp = expectedOf(c);
+                boolean negative = exp.isEmpty();
+                List<SearchHit> hb = searchService.search(c.getQueryText(), K, SearchService.Mode.HYBRID, "50%",
+                        SearchService.DEFAULT, SearchService.Filter.NONE, EVAL_REF_TIME);
+                List<SearchHit> ha = adaptiveSearch(c.getQueryText(), bestTau, EVAL_REF_TIME);
+                boolean okb = negative ? !containsAny(hb, OFFLINE_IDS) : containsAny(hb, exp);
+                boolean oka = negative ? !containsAny(ha, OFFLINE_IDS) : containsAny(ha, exp);
+                bn++; an++;
+                if (okb) bh++;
+                if (oka) ah++;
+            }
+            sb.append("| ").append(t).append(" | ").append(bn).append(" | ").append(bh).append("/").append(bn)
+              .append(" | ").append(ah).append("/").append(an).append(" |\n");
+        }
+        sb.append("\n### 结论\n\n")
+          .append("- 编号例外（kw=5.0 + msm=0%）独立修复纯编号查询的缺口——这是自适应规则里收益最确定的一层。\n")
+          .append("- bigram 覆盖率信号的有效性以 holdout 数字为准：若自适应 ≤ 固定权重，如实记录——**纪律的意义是让负结果也可信**。\n")
+          .append("- 演进项：真实查询日志上重跑（当前 45 题样本量小，结论限于本评测集）。\n");
+        return sb.toString();
+    }
+
+    /** 自适应决策：编号模式 → kw=5/msm=0；bigram 覆盖率 ≥ τ → kw=3；否则 kw=1 */
+    private record AdaptiveDecision(double kwWeight, String msm) {}
+
+    private AdaptiveDecision decide(String q, double tau) throws Exception {
+        if (ID_PATTERN.matcher(q).find()) return new AdaptiveDecision(5.0, "0%");
+        List<SearchHit> kw = searchService.search(q, 3, SearchService.Mode.KEYWORD, "50%",
+                SearchService.DEFAULT, SearchService.Filter.NONE, EVAL_REF_TIME);
+        double cov = 0;
+        if (!kw.isEmpty()) {
+            KbDocument d = mapper.findById(kw.get(0).docId());
+            if (d != null) cov = bigramOverlap(q, d.getTitle());
+        }
+        return new AdaptiveDecision(cov >= tau ? 3.0 : 1.0, "50%");
+    }
+
+    /** 自适应融合检索：按决策的 kw 权重与 msm 跑 HYBRID */
+    private List<SearchHit> adaptiveSearch(String q, double tau, LocalDateTime refTime) throws Exception {
+        AdaptiveDecision d = decide(q, tau);
+        return searchService.search(q, K, SearchService.Mode.HYBRID, d.msm(),
+                new SearchService.Fusion(20, d.kwWeight(), 0.0, 0.003, 0.45), SearchService.Filter.NONE, refTime);
+    }
+
+    /** 自适应运行：返回 {命中数, MRR 总和} */
+    private double[] adaptiveRun(List<EvalCase> cases, double tau, LocalDateTime refTime) throws Exception {
+        int hits = 0;
+        double mrr = 0;
+        for (EvalCase c : cases) {
+            Set<String> expected = expectedOf(c);
+            List<SearchHit> h = adaptiveSearch(c.getQueryText(), tau, refTime);
+            boolean negative = expected.isEmpty();
+            boolean ok = negative ? !containsAny(h, OFFLINE_IDS) : containsAny(h, expected);
+            if (ok) hits++;
+            if (!negative) mrr += mrrOf(h, expected);
+        }
+        return new double[]{hits, mrr};
+    }
+
+    private double[] holdoutRun(List<EvalCase> cases, LocalDateTime refTime, boolean adaptive, double tau) throws Exception {
+        int hits = 0;
+        double mrr = 0;
+        for (EvalCase c : cases) {
+            Set<String> expected = expectedOf(c);
+            List<SearchHit> h = adaptive
+                    ? adaptiveSearch(c.getQueryText(), tau, refTime)
+                    : searchService.search(c.getQueryText(), K, SearchService.Mode.HYBRID, "50%",
+                            SearchService.DEFAULT, SearchService.Filter.NONE, refTime);
+            boolean negative = expected.isEmpty();
+            boolean ok = negative ? !containsAny(h, OFFLINE_IDS) : containsAny(h, expected);
+            if (ok) hits++;
+            if (!negative) mrr += mrrOf(h, expected);
+        }
+        return new double[]{hits, mrr};
+    }
+
+    private static double bigramOverlap(String q, String title) {
+        Set<String> qb = bigrams(q), tb = bigrams(title);
+        if (qb.isEmpty()) return 0;
+        long hit = qb.stream().filter(tb::contains).count();
+        return (double) hit / qb.size();
+    }
+
+    private static Set<String> bigrams(String s) {
+        String c = s == null ? "" : s.replaceAll("[\\s\\p{Punct}，。？：；“”‘’！·]", "");
+        Set<String> r = new HashSet<>();
+        for (int i = 0; i + 2 <= c.length(); i++) r.add(c.substring(i, i + 2));
+        return r;
+    }
+
 }

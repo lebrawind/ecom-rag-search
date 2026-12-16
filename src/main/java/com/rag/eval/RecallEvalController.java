@@ -30,4 +30,16 @@ public class RecallEvalController {
         Files.writeString(Path.of("eval-recall.md"), report);
         return report;   // 接口返回报告本体——消费方直接拿到数据，而不是“去文件里找”的提示
     }
+
+    /**
+     * GET /eval/adaptive —— ⑤ 自适应加权实验（holdout 纪律）：
+     * TERM/MIXED 每 3 条留 1 条进 holdout，τ 只在训练集扫，holdout 上与 ⑥ 生产对比。
+     * 自适应信号：编号模式 → kw=5+msm=0%；bigram 覆盖率 ≥ τ → kw=3；否则 kw=1。
+     */
+    @GetMapping("/eval/adaptive")
+    public String adaptive() throws Exception {
+        String report = service.runAdaptive();
+        Files.writeString(Path.of("eval-adaptive.md"), report);
+        return report;
+    }
 }

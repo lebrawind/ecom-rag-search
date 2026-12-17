@@ -359,5 +359,50 @@
   "expectedAny": [],
   "category": "负例-已下架",
   "qtype": "NEGATIVE"
+ },
+ {
+  "id": 41,
+  "query": "规则编号 R226 说的是什么内容",
+  "expectedAny": [
+   "R226"
+  ],
+  "category": "发票服务",
+  "qtype": "TERM"
+ },
+ {
+  "id": 42,
+  "query": "R250 的规则内容是什么",
+  "expectedAny": [
+   "R250"
+  ],
+  "category": "以旧换新",
+  "qtype": "TERM"
+ },
+ {
+  "id": 43,
+  "query": "规则编号 R274 对应什么规则",
+  "expectedAny": [
+   "R274"
+  ],
+  "category": "全球购",
+  "qtype": "TERM"
+ },
+ {
+  "id": 44,
+  "query": "R298 讲的是什么规则",
+  "expectedAny": [
+   "R298"
+  ],
+  "category": "分期付款",
+  "qtype": "TERM"
+ },
+ {
+  "id": 45,
+  "query": "规则编号 R334 的内容",
+  "expectedAny": [
+   "R334"
+  ],
+  "category": "上门维修",
+  "qtype": "TERM"
  }
 ]

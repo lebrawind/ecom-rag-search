@@ -23,15 +23,6 @@ public class EsSearchService {
 
     public record EsHit(String docId, double score) {}
 
-    public List<EsHit> keywordSearch(String query, int topK) throws Exception {
-        return keywordSearch(query, topK, "60%", SearchService.Filter.NONE);
-    }
-
-    /** 可指定 minimum_should_match 的版本：评测时对比不同严格程度 */
-    public List<EsHit> keywordSearch(String query, int topK, String minShouldMatch) throws Exception {
-        return keywordSearch(query, topK, minShouldMatch, SearchService.Filter.NONE);
-    }
-
     /**
      * 带元数据前置过滤的版本。docType / category 走 bool 的 filter 子句：
      * 只决定"能不能进候选"，不参与打分——所以 size 个候选是在过滤后的集合里取的。

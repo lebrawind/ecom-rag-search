@@ -78,7 +78,7 @@ flowchart LR
 
 **分层报告：按查询类型分组量化每路的优势面**（12/16 新增，`/eval/recall` 自动生成）：评测案例人工标注查询类型（`qtype`：TERM 术语型 / MIXED 混合 / SEMANTIC 语义型 / NEGATIVE 负例，随 eval_cases.json 版本化），报告按"类型 × 档位"输出 HitRate@5/MRR。
 
-**规模实验（12/16，语料 100 → 1010 条 + 硬负例档位变体 + 编号类案例，45 题）——双路价值的机制验证**：
+**规模实验（12/16，语料 100 → 1010 条 + 硬负例档位变体 + 编号类案例，评测集 40 → 45 题）——双路价值的机制验证**：
 
 | 档位 | 100 条语料 | 1010 条语料 | 读法 |
 |---|---|---|---|
@@ -160,7 +160,8 @@ mvn spring-boot:run   # 端口 8081
 | `POST /kb/update`（JSON body） | 新增/修改知识 → MQ → 秒级生效 |
 | `POST /kb/offline/{id}` | 下架知识 → 移出索引与向量表 |
 | `GET /cache/stats` · `POST /cache/clear` | 缓存命中统计 / 手动清空 |
-| `GET /eval/recall` | 40 题消融评测（8 档累积叠加 + 排除新鲜度干扰的对照表，生成 eval-recall.md，**接口直接返回报告本体**）；可选 `&refTime=` 换新鲜度基准时间 |
+| `GET /eval/recall` | 45 题消融评测（9 档累积叠加：8 消融档 + ⑦向量退化出险演示档 + 排除新鲜度干扰的对照表 + **按查询类型分层的分组报告**，生成 eval-recall.md，**接口直接返回报告本体**）；可选 `&refTime=` 换新鲜度基准时间 |
+| `GET /eval/adaptive` | ⑤ 自适应加权实验（holdout 纪律：TERM/MIXED 每 3 留 1，τ 只在训练集扫；holdout 上与固定 kw=2 对比，生成 eval-adaptive.md） |
 
 > 注意：Git Bash 终端发中文 JSON body 会因 GBK 编码报 400。用 `python -c` 写 UTF-8 文件后 `curl -d @file.json` 发送。
 
@@ -176,7 +177,7 @@ src/main/java/com/rag/
 │              #    SearchService：加权 RRF 融合 + 冠军加成 + 向量阈值 + 新鲜度（Fusion 可配置供消融）+ 元数据前置过滤（Filter）
 ├── gen/       # AskService：检索 → 证据门控 → LLM → 引用校验 → 降级（AskResult 含 Evidence、分段耗时与 token）
 ├── cache/     # 查询缓存（TTL 分级/防穿透/变更失效）+ 观测接口
-├── eval/      # 40 题消融评测（8 档累积叠加，HitRate@5 / MRR，每档贡献可归因）
+├── eval/      # 45 题消融评测（9 档：8 消融 + ⑦退化出险演示 + 分层报告，HitRate@5 / MRR，每档贡献可归因；/eval/adaptive 为 holdout 纪律的自适应实验）
 └── web/       # 搜索/问答/知识管理/评测控制器
 src/main/resources/es/ecom_ext.dic   # IK 电商扩展词典（77 词）
 src/main/resources/static/index.html # 对话式前端演示页（原生 HTML/JS，无构建工具）
